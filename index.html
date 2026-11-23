@@ -983,6 +983,1368 @@
 
         #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; display: none; }
     </style>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<style>
+#realPlayerContainer @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --bg-pure: #030408;
+  --bg-navy-1: #070d1f;
+  --bg-navy-2: #0e1c40;
+  --accent-blue: #5893ff;
+  --accent-purple: #9e62ff;
+  --accent-cyan: #2ad8f2;
+  --glass-bg: rgba(9, 15, 34, 0.72);
+  --glass-border: rgba(140, 175, 255, 0.24);
+  --text-main: #f4f7ff;
+  --focus-ring: #ffd875;
+}
+#realPlayerContainer {
+  position: relative;
+  width: 100%;
+  max-width: 1120px;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #020306;
+  border: 1px solid rgba(130, 165, 255, 0.24);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+    0 0 55px rgba(65, 110, 235, 0.14);
+  user-select: none;
+}
+#realPlayerContainer:fullscreen, #realPlayerContainer:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  border: none;
+}
+#realPlayerContainer .video-el {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: #020306;
+}
+#realPlayerContainer /* لایه کنترل‌ها */
+.controls-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 16px 14px;
+  background:
+    linear-gradient(to bottom, rgba(3, 5, 12, 0.82) 0%, rgba(3, 5, 12, 0.06) 26%, rgba(3, 5, 12, 0.14) 68%, rgba(3, 5, 13, 0.92) 100%);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.26s ease, visibility 0.26s ease;
+}
+#realPlayerContainer.controls-hidden .controls-overlay {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#realPlayerContainer /* نوار بالا و لوگوی کوچک‌شده */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#realPlayerContainer .media-meta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+#realPlayerContainer .plato-top-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  height: 17px;
+  padding: 1px 0;
+}
+#realPlayerContainer .plato-top-logo {
+  height: 100%;
+  width: auto;
+  display: block;
+  fill: #ffffff;
+  filter:
+    drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 6px rgba(110, 165, 255, 0.24));
+}
+#realPlayerContainer .top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#realPlayerContainer /* دکمه‌های مینی‌مایز و برجسته با فوکوس کنترل تلویزیون */
+.tv-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: linear-gradient(155deg, rgba(16, 26, 56, 0.82), rgba(7, 11, 24, 0.88));
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 3.5px 0 rgba(2, 4, 10, 0.88),
+    0 8px 18px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.13s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+#realPlayerContainer .tv-btn:hover {
+  border-color: rgba(145, 185, 255, 0.55);
+  background: linear-gradient(155deg, rgba(24, 39, 82, 0.9), rgba(10, 16, 35, 0.94));
+  transform: translateY(-1px);
+  box-shadow:
+    0 4.5px 0 rgba(2, 4, 10, 0.9),
+    0 10px 22px rgba(65, 115, 245, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+#realPlayerContainer .tv-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 1.5px 0 rgba(2, 4, 10, 0.9),
+    0 3px 10px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+#realPlayerContainer .tv-btn:focus-visible, #realPlayerContainer .tv-btn.tv-focused {
+  outline: none;
+  border-color: var(--focus-ring);
+  background: linear-gradient(145deg, rgba(38, 62, 124, 0.96), rgba(66, 40, 124, 0.95));
+  color: #fff6d6;
+  transform: scale(1.08);
+  box-shadow:
+    0 3px 0 rgba(48, 30, 8, 0.92),
+    0 0 0 2px rgba(255, 216, 117, 0.48),
+    0 0 20px rgba(255, 216, 117, 0.32),
+    inset 0 1px 0 rgba(255, 250, 220, 0.35);
+  z-index: 10;
+}
+#realPlayerContainer .icon-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+#realPlayerContainer .pill-btn {
+  height: 27px;
+  padding: 0 9px;
+}
+#realPlayerContainer /* کنترل‌های مرکزی مینی‌مایز: ۱۰s عقب - پخش/توقف - ۱۰s جلو */
+.center-transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.5vw, 22px);
+  margin: auto 0;
+}
+#realPlayerContainer .skip-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex-direction: column;
+  gap: 1px;
+}
+#realPlayerContainer .skip-btn .skip-num {
+  font-size: 8px;
+  font-weight: 800;
+  color: #c2d6ff;
+  line-height: 1;
+}
+#realPlayerContainer .play-hero-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(168, 202, 255, 0.58);
+  background: linear-gradient(155deg, rgba(84, 134, 255, 0.94), rgba(128, 72, 236, 0.94));
+  box-shadow:
+    0 4px 0 rgba(24, 18, 66, 0.92),
+    0 10px 24px rgba(72, 118, 245, 0.45),
+    0 0 20px rgba(96, 136, 255, 0.28),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.36);
+}
+#realPlayerContainer .play-hero-btn:hover {
+  background: linear-gradient(155deg, rgba(100, 148, 255, 0.98), rgba(142, 88, 248, 0.98));
+  transform: translateY(-1px) scale(1.03);
+}
+#realPlayerContainer .play-hero-btn:active {
+  transform: translateY(2px) scale(0.98);
+  box-shadow:
+    0 1.5px 0 rgba(24, 18, 66, 0.92),
+    0 5px 12px rgba(72, 118, 245, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+#realPlayerContainer .play-hero-btn:focus-visible, #realPlayerContainer .play-hero-btn.tv-focused {
+  transform: scale(1.1);
+}
+#realPlayerContainer /* بخش پایین: نوار پیشرفت استاندارد LTR و دکمه‌های مینی‌مایز */
+.bottom-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#realPlayerContainer .timeline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  direction: ltr;
+}
+#realPlayerContainer .time-readout {
+  font-size: 10px;
+  font-weight: 700;
+  color: #dce5ff;
+  font-variant-numeric: tabular-nums;
+  min-width: 40px;
+  text-align: center;
+}
+#realPlayerContainer .progress-track {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  direction: ltr;
+}
+#realPlayerContainer .progress-track:focus-visible .progress-rail, #realPlayerContainer .progress-track.tv-focused .progress-rail {
+  height: 7px;
+  box-shadow: 0 0 0 2px rgba(255, 216, 117, 0.42), 0 0 14px rgba(255, 216, 117, 0.32);
+}
+#realPlayerContainer .progress-rail {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: visible;
+  transition: height 0.15s ease, box-shadow 0.15s ease;
+}
+#realPlayerContainer .progress-track:hover .progress-rail {
+  height: 6px;
+}
+#realPlayerContainer .progress-buffered {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  pointer-events: none;
+}
+#realPlayerContainer .progress-fill {
+  position: relative;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue), var(--accent-purple));
+  box-shadow: 0 0 10px rgba(88, 147, 255, 0.65);
+}
+#realPlayerContainer .progress-thumb {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--accent-blue);
+  box-shadow: 0 0 8px rgba(120, 175, 255, 0.9);
+  transform: translate(-50%, -50%) scale(0.95);
+  transition: transform 0.14s ease;
+}
+#realPlayerContainer .progress-track:hover .progress-thumb, #realPlayerContainer .progress-track:focus-visible .progress-thumb, #realPlayerContainer .progress-track.tv-focused .progress-thumb {
+  transform: translate(-50%, -50%) scale(1.2);
+}
+#realPlayerContainer .bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#realPlayerContainer .bottom-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#realPlayerContainer /* منوی سرعت پخش */
+.speed-menu {
+  position: absolute;
+  bottom: 52px;
+  left: 16px;
+  z-index: 12;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(9, 15, 34, 0.95);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72);
+}
+#realPlayerContainer .speed-menu.open {
+  display: flex;
+}
+.speed-option {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+.speed-option.active {
+  background: rgba(88, 147, 255, 0.24);
+  border-color: rgba(145, 185, 255, 0.45);
+  color: #ffe8a6;
+}
+.speed-option:focus-visible, .speed-option.tv-focused {
+  border-color: var(--focus-ring);
+  color: var(--focus-ring);
+}
+#realPlayerContainer {
+    aspect-ratio: 16 / 10;
+    border-radius: 15px;
+  }
+#realPlayerContainer .controls-overlay {
+    padding: 9px 11px 11px;
+  }
+#realPlayerContainer .plato-top-logo-wrap {
+    height: 15px;
+  }
+#realPlayerContainer .skip-btn {
+    width: 34px;
+    height: 34px;
+  }
+#realPlayerContainer .play-hero-btn {
+    width: 42px;
+    height: 42px;
+  }
+#realPlayerContainer .icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 9px;
+  }
+#realPlayerContainer .pill-btn {
+    height: 25px;
+    padding: 0 8px;
+    font-size: 9.5px;
+    border-radius: 9px;
+  }
+#realPlayerContainer .time-readout {
+    font-size: 9.5px;
+    min-width: 36px;
+  }
+
+@media (max-width: 640px) {
+  #realPlayerContainer { aspect-ratio: 16 / 10; border-radius: 15px; }
+  #realPlayerContainer .controls-overlay { padding: 9px 11px 11px; }
+  #realPlayerContainer .plato-top-logo-wrap { height: 15px; }
+  #realPlayerContainer .skip-btn { width: 34px; height: 34px; }
+  #realPlayerContainer .play-hero-btn { width: 42px; height: 42px; }
+  #realPlayerContainer .icon-btn { width: 26px; height: 26px; border-radius: 9px; }
+  #realPlayerContainer .pill-btn { height: 25px; padding: 0 8px; font-size: 9.5px; border-radius: 9px; }
+  #realPlayerContainer .time-readout { font-size: 9.5px; min-width: 36px; }
+}
+
+#view-wheel @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --gold: #f6d98a;
+  --gold-light: #fff0b9;
+  --gold-dark: #9c6a27;
+  --bg: #090c18;
+}
+#view-wheel .page {
+  width: min(100%, 510px);
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+#view-wheel /* کادر وضعیت کاربر و موجودی سکه بالای صفحه شبیه هدر بازی‌ها */
+.top-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 7px 22px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid #e2bd6a66;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #1b2038ee, #101324f2);
+  box-shadow:
+    inset 0 1px 0 #fff3c226,
+    0 10px 26px #0006;
+  backdrop-filter: blur(8px);
+}
+#view-wheel .hud-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+#view-wheel .hud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f5d37e;
+  box-shadow: 0 0 10px #f5d37e;
+  flex-shrink: 0;
+}
+#view-wheel .hud-username {
+  color: #f3d99d;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+#view-wheel .hud-badge {
+  padding: 2px 8px;
+  border: 1px solid #d8b66b44;
+  border-radius: 99px;
+  color: #aeb6cf;
+  background: #ffffff08;
+  font-size: 10px;
+  white-space: nowrap;
+}
+#view-wheel .hud-coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 7px;
+  border: 1px solid #f2cf7888;
+  border-radius: 999px;
+  background: linear-gradient(125deg, #352916, #1b1e33);
+  box-shadow:
+    inset 0 1px 0 #fff2be33,
+    0 4px 12px #0005;
+}
+#view-wheel .hud-coin-text {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+#view-wheel .hud-coin-value {
+  color: #ffe6a0;
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1;
+}
+#view-wheel .hud-coin-unit {
+  color: #cbb88a;
+  font-size: 10px;
+  font-weight: 700;
+}
+#view-wheel .hud-coin-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: block;
+  filter: drop-shadow(0 2px 5px #0008);
+}
+#view-wheel .wheel-stage {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 14px;
+  isolation: isolate;
+}
+#view-wheel .wheel-aura {
+  position: absolute;
+  width: 82%;
+  height: 82%;
+  left: 9%;
+  top: 9%;
+  border-radius: 50%;
+  background: #d4a64b;
+  filter: blur(48px);
+  opacity: .15;
+  pointer-events: none;
+  z-index: -1;
+}
+#view-wheel .wheel-frame {
+  position: relative;
+  border-radius: 50%;
+  padding: 8px;
+  background:
+    linear-gradient(135deg,
+      #fff0b4 0%,
+      #b78639 13%,
+      #fff0b8 25%,
+      #946323 43%,
+      #fbe3a0 59%,
+      #9e702f 76%,
+      #ffe9a6 100%);
+  box-shadow:
+    0 0 0 1px #fff2c933,
+    0 0 0 4px #171523,
+    0 0 0 5px #d3ab5b88,
+    0 15px 45px #0009,
+    0 0 45px #e2bc6530;
+}
+#view-wheel .wheel-frame::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 1px solid #fff2c5;
+  pointer-events: none;
+  z-index: 2;
+}
+#view-wheel .wheel {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1;
+  overflow: visible;
+  border-radius: 50%;
+  transform: rotate(0deg);
+  filter: drop-shadow(0 3px 6px #0006);
+  will-change: transform;
+}
+#view-wheel .wheel-pointer {
+  position: absolute;
+  z-index: 5;
+  top: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 43px;
+  height: 58px;
+  filter: drop-shadow(0 4px 5px #000b);
+  pointer-events: none;
+}
+#view-wheel .wheel-pointer svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#view-wheel .wheel-pointer::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #fff7d9;
+  box-shadow: 0 0 9px #fff0b0;
+}
+#view-wheel .spin-button {
+  width: min(100%, 290px);
+  min-height: 61px;
+  margin: 27px auto 0;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #ffe8a4;
+  border-radius: 17px;
+  color: #33230d;
+  background: linear-gradient(
+    115deg,
+    #c9953c,
+    #fff0b1 35%,
+    #e7c16b 67%,
+    #b98532
+  );
+  box-shadow:
+    0 6px 0 #79501e,
+    0 10px 28px #d4a64925,
+    inset 0 1px 0 #fff9dc;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform .18s, filter .18s, box-shadow .18s;
+  -webkit-tap-highlight-color: transparent;
+}
+#view-wheel .spin-button:hover:not(:disabled) {
+  filter: brightness(1.09);
+  transform: translateY(-2px);
+  box-shadow:
+    0 8px 0 #79501e,
+    0 15px 35px #d4a64938,
+    inset 0 1px 0 #fff9dc;
+}
+#view-wheel .spin-button:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #79501e, 0 5px 15px #0004;
+}
+#view-wheel .spin-button:disabled {
+  cursor: wait;
+  filter: saturate(.6);
+  opacity: .85;
+}
+#view-wheel .spin-icon {
+  font-size: 23px;
+  line-height: 1;
+}
+#view-wheel .result-box {
+  min-height: 88px;
+  margin: 26px 7px 0;
+  padding: 17px 15px;
+  border: 1px solid #d7b36335;
+  border-radius: 17px;
+  background: linear-gradient(120deg, #ffffff08, #d5b15a0c);
+  box-shadow: inset 0 1px 0 #ffffff08;
+  transition: border-color .3s, background .3s;
+}
+#view-wheel /* پنجره نتیجه گردونه و انیمیشن نورافشان اختصاصی با CSS/JS */
+.result-modal-backdrop { position:fixed; inset:0; z-index:1000; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(3,7,20,.78); backdrop-filter:blur(7px); }
+.result-modal-backdrop.show { display:flex; animation:modalFade .25s ease both; }
+.result-modal { position:relative; width:min(420px,100%); padding:26px 24px 24px; text-align:center; color:#fff; border-radius:25px; background:linear-gradient(145deg,#17264b,#10172f 62%,#24183f); border:1px solid #e9c66b; box-shadow:0 0 0 4px #e9c66b20,0 0 0 8px #8c62db22,0 25px 80px #000b; overflow:hidden; }
+.result-modal:before { content:""; position:absolute; inset:7px; border:1px solid #d8b45a88; border-radius:19px; pointer-events:none; }
+.result-modal:after { content:"✦  ✧  ✦  ✧  ✦"; position:absolute; top:12px; left:0; right:0; color:#f7d98d; letter-spacing:13px; font-size:12px; opacity:.9; }
+.result-modal h3 { margin:8px 0 9px; color:#ffe5a0; font-size:22px; }
+.result-modal p { margin:0; color:#e0e6fa; font-size:15px; line-height:1.9; }
+.result-modal .modal-prize { margin:14px 0 18px; color:#fff0b9; font-size:25px; font-weight:900; text-shadow:0 0 20px #f2c65b55; }
+.result-modal button { position:relative; z-index:1; border:1px solid #ffe7a4; border-radius:12px; padding:10px 28px; color:#24172d; font-weight:900; background:linear-gradient(135deg,#fff0b0,#dba53d); cursor:pointer; }
+.modal-confetti {
+  position: relative;
+  display: none;
+  width: 100%;
+  height: 78px;
+  margin: 6px auto 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.result-modal-backdrop.big-win .modal-confetti {
+  display: block;
+}
+.firework-burst {
+  position: absolute;
+  top: 52%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+}
+.firework-burst.burst-left {
+  left: 24%;
+  animation: fireworkFlash 1.55s cubic-bezier(.16, .84, .44, 1) infinite;
+}
+.firework-burst.burst-right {
+  left: 76%;
+  animation: fireworkFlash 1.55s cubic-bezier(.16, .84, .44, 1) .45s infinite;
+}
+.firework-burst.burst-center {
+  left: 50%;
+  top: 44%;
+  animation: fireworkFlash 1.55s cubic-bezier(.16, .84, .44, 1) .85s infinite;
+}
+.firework-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--spark-color, #ffe58f);
+  box-shadow: 0 0 10px var(--spark-color, #ffe58f), 0 0 20px var(--spark-color, #ffd15c);
+  transform: translate(-50%, -50%) rotate(var(--spark-angle, 0deg)) translateY(-4px);
+  animation: sparkShoot 1.55s cubic-bezier(.14, .86, .35, 1) infinite;
+}
+#view-wheel .burst-right .firework-spark {
+  animation-delay: .45s;
+}
+#view-wheel .burst-center .firework-spark {
+  animation-delay: .85s;
+}
+#view-wheel 0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.2);
+  }
+#view-wheel 20% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+#view-wheel 75% {
+    opacity: .9;
+    transform: translate(-50%, -50%) scale(1);
+  }
+#view-wheel 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+#view-wheel 0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--spark-angle, 0deg)) translateY(0) scaleY(.35);
+  }
+#view-wheel 22% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--spark-angle, 0deg)) translateY(-14px) scaleY(1.15);
+  }
+#view-wheel 80% {
+    opacity: .85;
+    transform: translate(-50%, -50%) rotate(var(--spark-angle, 0deg)) translateY(-29px) scaleY(.7);
+  }
+#view-wheel 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--spark-angle, 0deg)) translateY(-34px) scaleY(.2);
+  }
+#view-wheel from {opacity:0}
+#view-wheel to {opacity:1}
+#view-wheel .result-label {
+  color: #aeb4c9;
+  font-size: 11px;
+  letter-spacing: .4px;
+}
+#view-wheel .result-value {
+  color: #ffe6a0;
+  font-size: 20px;
+  font-weight: 800;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+#view-wheel .result-box.won {
+  border-color: #f1d48a88;
+  background: linear-gradient(120deg, #e5bd4515, #fff3b30b);
+}
+#view-wheel .footer {
+  color: #747d99;
+  font-size: 10px;
+  margin-top: 23px;
+  letter-spacing: .4px;
+}
+#view-wheel .wheel-stage {
+    padding: 10px;
+  }
+#view-wheel .wheel-frame {
+    padding: 6px;
+  }
+#view-wheel .wheel-pointer {
+    width: 36px;
+    height: 50px;
+  }
+#view-wheel .spin-button {
+    margin-top: 23px;
+  }
+#view-wheel .spin-button {
+    transition: none;
+  }
+.firework-burst, .firework-spark {
+    animation: none;
+    opacity: .8;
+  }
+#view-wheel .admin-demo { margin: 20px 7px 0; text-align: right; }
+#view-wheel .admin-toggle {
+  width:100%; border:1px solid #b99a58; border-radius:13px; padding:12px;
+  color:#ffe7a5; background:linear-gradient(120deg,#28243a,#171b2d);
+  font:inherit; font-weight:900; cursor:pointer;
+}
+#view-wheel .admin-panel {
+  margin-top:12px; padding:15px; border:1px solid #d5b76a66; border-radius:17px;
+  background:linear-gradient(145deg,#1d2135,#111827); box-shadow:0 12px 28px #0005;
+}
+#view-wheel .admin-panel[hidden] { display:none; }
+#view-wheel .admin-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#view-wheel .admin-head h2 { margin:0; color:#ffe5a0; font-size:17px; }
+#view-wheel .admin-head p, #view-wheel .admin-help { margin:4px 0 0; color:#9ba5bf; font-size:10px; }
+#view-wheel .admin-pill { border:1px solid #e8c66c66; border-radius:20px; padding:4px 8px; color:#f5d68b; font-size:9px; }
+#view-wheel .admin-section { margin-top:17px; padding-top:13px; border-top:1px solid #ffffff16; }
+#view-wheel .admin-section h3 { margin:0 0 9px; color:#f3d99d; font-size:13px; }
+#view-wheel .admin-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#view-wheel .admin-field { min-width:0; display:flex; flex-direction:column; gap:5px; color:#c2c9da; font-size:10px; }
+#view-wheel .admin-field input { width:100%; min-width:0; border:1px solid #68718a88; border-radius:8px; padding:8px; color:#fff; background:#0b1120; font:inherit; }
+#view-wheel .probability-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+#view-wheel .admin-total { margin-top:10px; color:#c6cde0; font-size:11px; }
+#view-wheel .admin-total strong { color:#ffe29a; }
+#view-wheel .admin-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+#view-wheel .admin-actions button { flex:1; border:0; border-radius:9px; padding:9px 10px; font:inherit; font-size:10px; font-weight:900; cursor:pointer; }
+#view-wheel .admin-apply { color:#28200f; background:linear-gradient(120deg,#fff0b1,#d6a64b); }
+#view-wheel .admin-reset { color:#e6e9f2; background:#39435c; }
+#view-wheel .admin-warning { margin:12px 0 0; color:#e0b985; font-size:10px; line-height:1.8; }
+#view-wheel .admin-fields, #view-wheel .probability-fields {grid-template-columns:1fr;}
+#view-wheel /* بخش سکه و فروشگاه نسخه آزمایشی */
+.balance-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 22px 7px 0;
+  padding: 15px 17px;
+  border: 1px solid #e2bd6a55;
+  border-radius: 19px;
+  background: linear-gradient(125deg, #302719aa, #171a2dcc);
+  box-shadow: inset 0 1px 0 #fff3c21c, 0 10px 28px #0003;
+  text-align: right;
+}
+#view-wheel .balance-info { flex: 1; min-width: 0; }
+#view-wheel .balance-label { color: #aeb4cb; font-size: 11px; }
+#view-wheel .balance-number {
+  margin-top: 3px;
+  color: #ffe6a0;
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1.4;
+}
+#view-wheel .balance-caption { color: #858da8; font-size: 10px; margin-top: 2px; }
+#view-wheel .coin-logo {
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  filter: drop-shadow(0 5px 9px #0008);
+}
+#view-wheel .section-heading {
+  margin: 29px 4px 5px;
+  color: #ffe6a0;
+  font-size: 20px;
+  font-weight: 900;
+}
+#view-wheel .section-subtitle {
+  margin: 0 4px 15px;
+  color: #929ab3;
+  font-size: 11px;
+}
+#view-wheel .shop-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin: 0 7px;
+  text-align: right;
+}
+#view-wheel .shop-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid #d7b36335;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #ffffff0b, #d5b15a0b);
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+#view-wheel .shop-item-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+#view-wheel .shop-item-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#view-wheel .shop-emoji.avatar-preview {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  flex: 0 0 50px;
+  padding: 3px;
+  border: 1px solid #d7b45c88;
+  border-radius: 50%;
+  background: #101a32;
+  overflow: hidden;
+}
+#view-wheel .shop-emoji.avatar-preview svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#view-wheel .shop-emoji.avatar-preview .avatar-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#view-wheel .pass-script-text {
+  font-family: "URW Chancery L", "Brush Script MT", cursive;
+  font-style: italic;
+  font-weight: bold;
+}
+#view-wheel .shop-name { color: #fff2d0; font-size: 13px; font-weight: 800; line-height: 1.6; }
+#view-wheel .shop-description { color: #8e97b0; font-size: 11px; margin-top: 2px; line-height: 1.6; }
+#view-wheel .shop-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+#view-wheel .shop-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #f4d58b;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+#view-wheel .coin-mini-svg {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  display: block;
+  filter: drop-shadow(0 2px 4px #0007);
+}
+#view-wheel .buy-button {
+  border: 1px solid #f4d994;
+  border-radius: 10px;
+  padding: 7px 14px;
+  color: #33230d;
+  background: linear-gradient(120deg, #fff0b1, #d6a64b);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#view-wheel .buy-button:disabled {
+  opacity: .38;
+  cursor: not-allowed;
+  filter: grayscale(.5);
+}
+#view-wheel .demo-notice {
+  margin: 17px 7px 0;
+  padding: 11px 13px;
+  border: 1px solid #8ea1d52b;
+  border-radius: 13px;
+  color: #9da8c4;
+  background: #8ea1d50b;
+  font-size: 10px;
+  line-height: 1.9;
+  text-align: right;
+}
+#view-wheel .reset-demo {
+  margin-top: 13px;
+  border: 1px solid #aeb8d344;
+  border-radius: 10px;
+  padding: 8px 13px;
+  color: #aeb8d3;
+  background: #ffffff08;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+#view-wheel .toast {
+  position: fixed;
+  z-index: 20;
+  right: 50%;
+  bottom: 22px;
+  transform: translateX(50%) translateY(15px);
+  width: max-content;
+  max-width: calc(100vw - 30px);
+  padding: 11px 16px;
+  border: 1px solid #e7c16b88;
+  border-radius: 13px;
+  color: #fff1c6;
+  background: #211d17;
+  box-shadow: 0 8px 28px #0008;
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: .25s ease;
+}
+#view-wheel .toast.show { opacity: 1; transform: translateX(50%) translateY(0); }
+#view-wheel .shop-item { padding: 11px 10px; gap: 8px; }
+#view-wheel .coin-logo { width: 66px; height: 66px; flex-basis: 66px; }
+#view-wheel .top-hud { padding: 7px 11px 7px 8px; }
+
+@media (max-width: 380px) {
+  #view-wheel .wheel-stage { padding: 10px; }
+  #view-wheel .wheel-frame { padding: 6px; }
+  #view-wheel .wheel-pointer { width: 36px; height: 50px; }
+  #view-wheel .spin-button { margin-top: 23px; }
+  #view-wheel .shop-item { padding: 11px 10px; gap: 8px; }
+  #view-wheel .coin-logo { width: 66px; height: 66px; flex-basis: 66px; }
+  #view-wheel .top-hud { padding: 7px 11px 7px 8px; }
+}
+
+</style>
+
+<style>
+
+/* === LOCKED SHOP AVATARS IN PICKER === */
+.avatar-option {
+    position: relative;
+}
+.avatar-option.locked-avatar > svg {
+    filter: blur(2.2px) brightness(0.55);
+    transform: scale(1.03);
+    transition: 0.2s;
+}
+.avatar-lock-overlay {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgba(5, 8, 20, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.avatar-lock-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(12, 16, 32, 0.9);
+    border: 1px solid rgba(255, 224, 130, 0.75);
+    color: #ffe699;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+}
+.avatar-lock-badge svg {
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+}
+
+/* === MOVIE CARDS, LONG TITLE FONT SHRINK, VIEW ALL & TV/DRAG SCROLL === */
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    margin-bottom: 12px;
+}
+.view-all-btn {
+    background: var(--bg-input);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+    flex-shrink: 0;
+}
+.view-all-btn:hover,
+.view-all-btn.tv-focused {
+    color: var(--text-main);
+    border-color: var(--accent);
+    background: rgba(59, 130, 246, 0.14);
+}
+.movie-list.is-dragging {
+    cursor: grabbing;
+    scroll-behavior: auto;
+}
+.movie-list.view-all-expanded {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    justify-content: flex-start;
+}
+.movie-card {
+    flex: 0 0 140px;
+    width: 140px;
+    min-width: 140px;
+    max-width: 140px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 8px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: 0.25s ease;
+    position: relative;
+}
+.movie-card:hover,
+.movie-card.tv-focused {
+    transform: translateY(-4px);
+    z-index: 5;
+    border-color: var(--accent);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.45), 0 0 14px rgba(59, 130, 246, 0.22);
+    background: rgba(255,255,255,0.05);
+}
+.youtube-list .movie-card {
+    flex: 0 0 220px;
+    width: 220px;
+    min-width: 220px;
+    max-width: 220px;
+}
+.movie-name {
+    padding: 8px 4px 2px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    line-height: 1.45;
+}
+.movie-name.title-med {
+    font-size: 11px;
+}
+.movie-name.title-long {
+    font-size: 9.5px;
+    letter-spacing: -0.2px;
+}
+
+/* === ANIMATED BLUE / PURPLE / NAVY GRADIENT PLAY ONLINE BUTTON === */
+.btn-play-online {
+    background: linear-gradient(125deg, #2563eb 0%, #6d28d9 45%, #0f172a 75%, #3b82f6 100%);
+    background-size: 240% 240%;
+    color: #ffffff;
+    border: 1px solid rgba(147, 197, 253, 0.55);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    animation: platoPlayBtnGrad 4.2s ease infinite;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-play-online:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 22px rgba(109, 40, 217, 0.45), 0 0 14px rgba(59, 130, 246, 0.45);
+}
+@keyframes platoPlayBtnGrad {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* === PURPLE / BLUE / CYAN PLAYER TIMELINE === */
+#realPlayerContainer .progress-fill {
+    background: linear-gradient(90deg, #9e62ff 0%, #5893ff 52%, #2ad8f2 100%) !important;
+    box-shadow: 0 0 12px rgba(158, 98, 255, 0.7) !important;
+}
+#realPlayerContainer .progress-thumb {
+    border-color: #9e62ff !important;
+    box-shadow: 0 0 10px rgba(158, 98, 255, 0.95) !important;
+}
+
+</style>
+<style>
+
+/* === SEPARATE 4-COLUMN CATEGORY VIEW ALL PAGE === */
+.category-all-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 4px 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border-color);
+}
+.category-all-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.2s;
+    flex-shrink: 0;
+}
+.category-all-close:hover,
+.category-all-close:focus-visible {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.45);
+    outline: none;
+}
+.category-all-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+.category-all-grid .movie-card {
+    flex: unset;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding: 6px;
+    border-radius: 13px;
+}
+.category-all-grid.youtube-grid .poster {
+    aspect-ratio: 16 / 9;
+}
+@media (max-width: 480px) {
+    .category-all-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+    }
+    .category-all-grid .movie-card {
+        padding: 4px;
+        border-radius: 10px;
+    }
+    .category-all-grid .movie-name {
+        font-size: 10px;
+        padding: 5px 2px 1px;
+    }
+    .category-all-grid .movie-name.title-med {
+        font-size: 9px;
+    }
+    .category-all-grid .movie-name.title-long {
+        font-size: 8px;
+    }
+    .category-all-grid .fav-btn {
+        width: 22px;
+        height: 22px;
+        top: 7px;
+        left: 7px;
+    }
+    .category-all-grid .fav-btn svg {
+        width: 12px;
+        height: 12px;
+    }
+    .category-all-grid .new-badge {
+        font-size: 8px;
+        padding: 1px 5px;
+        top: 7px;
+        right: 7px;
+    }
+}
+
+/* === DISTINCT GRADIENT DOWNLOAD BUTTON (EMERALD / TEAL / GOLD-EDGE) === */
+.btn-download {
+    background: linear-gradient(125deg, #059669 0%, #0d9488 45%, #064e3b 78%, #10b981 100%) !important;
+    background-size: 240% 240% !important;
+    color: #ecfdf5 !important;
+    border: 1px solid rgba(110, 231, 183, 0.52) !important;
+    border-radius: 10px !important;
+    padding: 8px 14px !important;
+    font-weight: 800 !important;
+    font-size: 12px !important;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    animation: platoDownloadBtnGrad 4.6s ease infinite;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+.btn-download:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 20px rgba(13, 148, 136, 0.45), 0 0 12px rgba(16, 185, 129, 0.4) !important;
+}
+@keyframes platoDownloadBtnGrad {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* === ARTISTIC BORDER FOR MOVIE / SERIES INFO CARD === */
+.movie-info-card {
+    position: relative;
+    padding: 20px 20px 18px;
+    border-radius: 18px;
+    margin-bottom: 20px;
+    border: 1.5px solid transparent !important;
+    background:
+        linear-gradient(145deg, rgba(16, 20, 36, 0.96), rgba(10, 12, 22, 0.98)) padding-box,
+        linear-gradient(135deg, #f6d98a 0%, #5893ff 36%, #9e62ff 68%, #f6d98a 100%) border-box !important;
+    box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 244, 200, 0.16),
+        0 0 24px rgba(88, 147, 255, 0.12) !important;
+    overflow: hidden;
+}
+body.light-theme .movie-info-card {
+    background:
+        linear-gradient(145deg, #ffffff, #f8fafc) padding-box,
+        linear-gradient(135deg, #d97706 0%, #2563eb 40%, #7c3aed 72%, #d97706 100%) border-box !important;
+}
+.movie-info-card::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 13px;
+    border: 1px solid rgba(246, 217, 138, 0.22);
+    pointer-events: none;
+}
+.movie-info-card::after {
+    content: "✦";
+    position: absolute;
+    top: 10px;
+    left: 14px;
+    font-size: 12px;
+    color: #f6d98a;
+    opacity: 0.75;
+    pointer-events: none;
+}
+
+/* === RESPONSIVE UI FOR MOBILE, LAPTOP & SMART TV === */
+@media (min-width: 1024px) {
+    .movie-card {
+        flex: 0 0 165px;
+        width: 165px;
+        min-width: 165px;
+        max-width: 165px;
+    }
+    .youtube-list .movie-card {
+        flex: 0 0 250px;
+        width: 250px;
+        min-width: 250px;
+        max-width: 250px;
+    }
+    .category-all-grid {
+        gap: 16px;
+    }
+    .bottom-nav {
+        max-width: 460px;
+        height: 72px;
+    }
+}
+
+@media (min-width: 1600px) {
+    #app-wrapper {
+        max-width: 1720px;
+    }
+    .header {
+        height: 76px;
+        padding: 0 28px;
+    }
+    .section-title {
+        font-size: 21px;
+    }
+    .movie-card {
+        flex: 0 0 195px;
+        width: 195px;
+        min-width: 195px;
+        max-width: 195px;
+        padding: 10px;
+    }
+    .movie-name {
+        font-size: 15px;
+    }
+    .movie-card:focus-visible,
+    .nav-item:focus-visible,
+    .sidebar-btn:focus-visible,
+    .btn-play-online:focus-visible,
+    .btn-download:focus-visible,
+    .view-all-btn:focus-visible {
+        outline: 3px solid #ffd875 !important;
+        outline-offset: 2px;
+    }
+}
+
+</style>
 </head>
 <body>
 
@@ -1001,6 +2363,69 @@
 </div>
 
 <div id="app-wrapper">
+<svg width="0" height="0" style="position:absolute;pointer-events:none;opacity:0" aria-hidden="true">
+  <defs>
+    <!-- سکه پلاتو -->
+    <linearGradient id="platoMiniGoldEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff0a6"/><stop offset=".28" stop-color="#d99b26"/>
+      <stop offset=".55" stop-color="#fff0a6"/><stop offset=".8" stop-color="#a96a12"/>
+      <stop offset="1" stop-color="#f8d56b"/>
+    </linearGradient>
+    <radialGradient id="platoMiniCoinFace" cx="35%" cy="25%" r="85%">
+      <stop offset="0" stop-color="#5a4930"/><stop offset=".5" stop-color="#302719"/>
+      <stop offset="1" stop-color="#17130e"/>
+    </radialGradient>
+    <linearGradient id="platoMiniLogoGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c52cff"/><stop offset=".52" stop-color="#7955f5"/>
+      <stop offset="1" stop-color="#00c4f5"/>
+    </linearGradient>
+    <symbol id="plato-coin-symbol" viewBox="0 0 512 512">
+      <circle cx="256" cy="256" r="222" fill="#8b5b12"/>
+      <circle cx="256" cy="250" r="220" fill="url(#platoMiniGoldEdge)" stroke="#ffe7a0" stroke-width="5"/>
+      <circle cx="256" cy="250" r="207" fill="#9d6c1e" stroke="#fff0b1" stroke-width="3"/>
+      <circle cx="256" cy="250" r="198" fill="url(#platoMiniCoinFace)" stroke="#c99435" stroke-width="4"/>
+      <circle cx="256" cy="250" r="188" fill="none" stroke="#f8d77c" stroke-opacity=".35" stroke-width="2"/>
+      <path d="M106 160 A190 190 0 0 1 405 145" fill="none" stroke="#fff4c8" stroke-opacity=".24" stroke-width="6" stroke-linecap="round"/>
+      <g transform="translate(-17 -29) scale(.75)">
+        <path d="M 425 287 L 404 278 L 278 278 L 278 297 L 290 308 L 389 309 L 407 317 L 416 326 L 424 346 L 424 361 L 416 379 L 397 395 L 390 397 L 292 397 L 278 403 L 277 491 L 279 497 L 312 498 L 316 496 L 317 435 L 321 431 L 399 429 L 429 418 L 446 403 L 455 388 L 462 367 L 462 336 L 458 323 L 448 306 Z"
+          fill="url(#platoMiniLogoGrad)" stroke="#d9d4ff" stroke-opacity=".45" stroke-width="3"/>
+      </g>
+    </symbol>
+
+    <!-- بلیت اشتراک ویژه (Plato Special Pass) -->
+    <linearGradient id="sp_bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#292929"/>
+      <stop offset="50%" stop-color="#191919"/>
+      <stop offset="100%" stop-color="#101010"/>
+    </linearGradient>
+    <linearGradient id="sp_gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0b0"/>
+      <stop offset="25%" stop-color="#d6ad55"/>
+      <stop offset="50%" stop-color="#fff0b0"/>
+      <stop offset="75%" stop-color="#a97928"/>
+      <stop offset="100%" stop-color="#f5d782"/>
+    </linearGradient>
+    <radialGradient id="sp_logoBg">
+      <stop offset="0%" stop-color="#39301e"/>
+      <stop offset="100%" stop-color="#17130c"/>
+    </radialGradient>
+    <filter id="sp_shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <symbol id="plato-pass-symbol" viewBox="0 0 800 300">
+      <path d="M35 35 H765 Q780 35 780 50 V115 C755 115 755 185 780 185 V250 Q780 265 765 265 H35 Q20 265 20 250 V185 C45 185 45 115 20 115 V50 Q20 35 35 35Z"
+            fill="#000" opacity=".5" filter="url(#sp_shadow)" transform="translate(0 5)"/>
+      <path d="M35 35 H765 Q780 35 780 50 V115 C755 115 755 185 780 185 V250 Q780 265 765 265 H35 Q20 265 20 250 V185 C45 185 45 115 20 115 V50 Q20 35 35 35Z"
+            fill="url(#sp_bg)" stroke="url(#sp_gold)" stroke-width="3"/>
+      <path d="M48 48 H752 V106 C724 120 724 180 752 194 V252 H48 V194 C76 180 76 120 48 106 Z"
+            fill="none" stroke="url(#sp_gold)" stroke-width="1.3" opacity=".65"/>
+      <path d="M55 55 H745 V101 C717 120 717 180 745 199 V245 H55 V199 C83 180 83 120 55 101 Z"
+            fill="none" stroke="#b58b43" stroke-width=".7" opacity=".25"/>
+      <circle cx="170" cy="150" r="61" fill="url(#sp_logoBg)" stroke="url(#sp_gold)" stroke-width="3"/>
+      <circle cx="170" cy="150" r="52" fill="none" stroke="#bd964c" stroke-width="1" opacity=".5"/>
+      <svg x="143" y="114.5" width="64" height="77" viewBox="260 260 220 260" preserveAspectRatio="xMidYMid meet">
+        <path fill="url(#sp_gold)" fill-rule="evenodd" d="M 425 287 L 404 278 L 278 278 L 278 297 L 290 308 L 389 309 L 407 317 L 416 326 L 424 346 L 424 361 L 416 379 L 397 395 L 390 397 L 292 397 L 278 403 L 277 491 L 279 497 L 312 498 L 316 496 L 317 435 L 321 431 L 399 429 L 429 418 L 446 403 L 455 388 L 462 367 L 462 336 L 458 323 L 448 306 Z"/>
+      </svg>
     <!-- AUTH SCREEN -->
     <div class="day-leaves" aria-hidden="true">
   <svg width="100%" height="100%" viewBox="0 0 1000 1000"
@@ -1342,6 +2767,7 @@
             <button class="tab-btn" onclick="switchAdminTab('tab-news-gift', this)">اخبار / کد هدیه</button>
             <button class="tab-btn" onclick="switchAdminTab('tab-requests', this)">درخواست و اشتراک</button>
             <button class="tab-btn" onclick="switchAdminTab('tab-users', this)">کاربران</button>
+            <button class="tab-btn" onclick="switchAdminTab('tab-wheel-shop', this)">گردونه و فروشگاه</button>
             <button class="tab-btn" onclick="switchAdminTab('tab-messages', this)">پیام‌ها <span class="notif-dot" id="admin-msg-notif" style="display:none;"></span></button>
         </div>
 
@@ -1456,12 +2882,18 @@
             </div>
 
             <div class="admin-section">
-                <h3>تولید کد هدیه اشتراک</h3>
+                <h3>تولید کد هدیه</h3>
+                <div class="input-group">
+                    <select id="gift-type-select" class="input-field" onchange="updateGiftCodeTypePlaceholder()">
+                        <option value="subscription">نوع هدیه: اشتراک (روز)</option>
+                        <option value="coins">نوع هدیه: سکه پلاتو</option>
+                    </select>
+                </div>
                 <div class="input-group">
                     <input type="text" id="gift-code-input" class="input-field" placeholder="عبارت کد (مثلا NOROOZ)">
                 </div>
                 <div class="input-group">
-                    <input type="number" id="gift-days-input" class="input-field" placeholder="تعداد روز هدیه">
+                    <input type="number" id="gift-days-input" class="input-field" placeholder="تعداد روز اشتراک">
                 </div>
                 <div class="input-group">
                     <input type="number" id="gift-uses-input" class="input-field" placeholder="ظرفیت استفاده (تعداد نفرات)">
@@ -1511,6 +2943,43 @@
                 <div style="font-size:12px; font-weight:bold; color:#10b981; background:rgba(16,185,129,0.1); padding:5px 10px; border-radius:8px;">کاربران آنلاین (۵دقیقه اخیر): <span id="onlineUsersCount">0</span></div>
             </div>
             <div id="all-users-list"></div>
+        </div>
+
+        
+        <!-- TAB WHEEL & SHOP -->
+        <div id="tab-wheel-shop" class="tab-content admin-section">
+            <h3>وضعیت و تنظیمات گردونه و فروشگاه</h3>
+            <label class="checkbox-container" style="margin-bottom:14px; background:var(--bg-box); padding:10px; border-radius:8px; border:1px solid var(--border-color);">
+                <input type="checkbox" id="admin-wheel-enabled" checked>
+                <span>فعال بودن بخش گردونه برای کاربران (در صورت برداشتن تیک، پیام عدم دسترسی نمایش داده می‌شود)</span>
+            </label>
+
+            <h3 style="margin-top:12px;">قیمت آیتم‌های فروشگاه (به سکه)</h3>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px; margin-bottom:14px;" id="admin-shop-prices-grid">
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">اشتراک ۱ روزه</label><input type="number" id="shop-price-day1" class="input-field" value="20" min="0"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">اشتراک ۵ روزه</label><input type="number" id="shop-price-day5" class="input-field" value="90" min="0"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">اشتراک یک‌ماهه</label><input type="number" id="shop-price-month1" class="input-field" value="600" min="0"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">تخفیف ۳۰ درصدی</label><input type="number" id="shop-price-discount30" class="input-field" value="200" min="0"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">آواتار تاج</label><input type="number" id="shop-price-av-crown" class="input-field" value="100" min="0"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">آواتار پرچم پرشین</label><input type="number" id="shop-price-av-persian" class="input-field" value="200" min="0"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">آواتار اسپایدرمن</label><input type="number" id="shop-price-av-spidey" class="input-field" value="300" min="0"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">آواتار کاپیتان آمریکا</label><input type="number" id="shop-price-av-cap" class="input-field" value="400" min="0"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">آواتار پلاتو VIP</label><input type="number" id="shop-price-av-vip" class="input-field" value="800" min="0"></div>
+            </div>
+
+            <h3 style="margin-top:12px;">درصد احتمال بخش‌های گردونه (مجموع ۱۰۰)</h3>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin-bottom:10px;" id="admin-wheel-probs-grid">
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">بخش ۱: پوچ</label><input type="number" step="0.05" id="prob-0" class="input-field" value="27.45" min="0" max="100"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">بخش ۲: ۱ سکه</label><input type="number" step="0.05" id="prob-1" class="input-field" value="10" min="0" max="100"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">بخش ۳: ۵ سکه</label><input type="number" step="0.05" id="prob-2" class="input-field" value="15" min="0" max="100"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">بخش ۴: پوچ</label><input type="number" step="0.05" id="prob-3" class="input-field" value="27.45" min="0" max="100"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">بخش ۵: ۱۰ سکه</label><input type="number" step="0.05" id="prob-4" class="input-field" value="8" min="0" max="100"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">بخش ۶: ۲ چرخش مجدد</label><input type="number" step="0.05" id="prob-5" class="input-field" value="10" min="0" max="100"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">بخش ۷: ۳۰ سکه</label><input type="number" step="0.05" id="prob-6" class="input-field" value="2" min="0" max="100"></div>
+                <div class="input-group" style="margin-bottom:4px;"><label class="input-label">بخش ۸: ۳۰۰ سکه</label><input type="number" step="0.05" id="prob-7" class="input-field" value="0.1" min="0" max="100"></div>
+            </div>
+
+            <button type="button" class="btn-primary" onclick="saveWheelShopAdminConfig()">ذخیره تنظیمات گردونه و فروشگاه</button>
         </div>
 
         <!-- TAB MESSAGES -->
@@ -1647,6 +3116,864 @@
             <div id="news-container"></div>
         </div>
 
+        
+        <!-- WHEEL & COIN SHOP VIEW -->
+        <div id="view-wheel" class="view-section" style="padding: 16px 8px 95px;">
+            <main class="page">
+
+
+  <!-- کادر نام کاربری و موجودی سکه بالای صفحه شبیه هدر بازی‌ها -->
+  <header class="top-hud" aria-label="نوار وضعیت کاربر و سکه پلاتو">
+    <div class="hud-user">
+      <span class="hud-dot"></span>
+      <span class="hud-username" id="topUsername">hamidreza</span>
+      
+    </div>
+    <div class="hud-coin-pill" title="موجودی سکه‌های شما">
+      <div class="hud-coin-text">
+        <span class="hud-coin-value" id="topCoinBalance">۱۰۰</span>
+        <span class="hud-coin-unit">سکه</span>
+      </div>
+      <svg class="hud-coin-icon" aria-hidden="true"><use href="#plato-coin-symbol"/></svg>
+    </div>
+  </header>
+
+  <div class="wheel-stage">
+
+    <div class="wheel-aura"></div>
+
+    <div class="wheel-pointer" aria-hidden="true">
+      <svg viewBox="0 0 50 66">
+        <defs>
+          <linearGradient id="pointerGold"
+            x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff4c5"/>
+            <stop offset="45%" stop-color="#e9c36b"/>
+            <stop offset="100%" stop-color="#936022"/>
+          </linearGradient>
+        </defs>
+
+        <path d="M25 62 L4 19 Q0 7 13 5 L37 5 Q50 7 46 19 Z"
+          fill="#6e491c" opacity=".6"/>
+
+        <path d="M25 61 L5 17 Q2 7 14 5 L36 5 Q48 7 45 17 Z"
+          fill="url(#pointerGold)"
+          stroke="#fff0ba"
+          stroke-width="1.5"
+          stroke-linejoin="round"/>
+
+        <path d="M25 49 L12 16 Q11 11 17 10 L33 10 Q39 11 38 16 Z"
+          fill="#fff4ce" opacity=".38"/>
+      </svg>
+    </div>
+
+    <div class="wheel-frame">
+      <svg
+        id="wheel"
+        class="wheel"
+        viewBox="0 0 400 400"
+        role="img"
+        aria-label="گردونه شانس با هشت بخش"
+      >
+        <defs>
+          <radialGradient id="wheelBase">
+            <stop offset="0%" stop-color="#24263d"/>
+            <stop offset="100%" stop-color="#0d1021"/>
+          </radialGradient>
+
+          <linearGradient id="goldLine"
+            x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff1bd"/>
+            <stop offset="50%" stop-color="#d0a34e"/>
+            <stop offset="100%" stop-color="#fff0b1"/>
+          </linearGradient>
+
+          <filter id="textShadow" x="-30%" y="-30%"
+            width="160%" height="160%">
+            <feDropShadow dx="0" dy="2"
+              stdDeviation="2" flood-color="#000"
+              flood-opacity=".45"/>
+          </filter>
+
+          <linearGradient id="shine"
+            x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff" stop-opacity=".12"/>
+            <stop offset="50%" stop-color="#fff" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#fff" stop-opacity=".035"/>
+          </linearGradient>
+        </defs>
+
+        <circle cx="200" cy="200" r="198"
+          fill="url(#wheelBase)"/>
+
+        <g id="sectors"></g>
+
+        <circle cx="200" cy="200" r="184"
+          fill="none" stroke="url(#goldLine)"
+          stroke-width="1.4" opacity=".95"/>
+
+        <circle cx="200" cy="200" r="171"
+          fill="none" stroke="#fff0bd"
+          stroke-width=".8" opacity=".38"/>
+
+        <circle cx="200" cy="200" r="160"
+          fill="none" stroke="#fff0bd"
+          stroke-width=".7" stroke-dasharray="2 5"
+          opacity=".5"/>
+
+        <circle cx="200" cy="200" r="193"
+          fill="none" stroke="#fff0bd"
+          stroke-width="2" stroke-dasharray="1 10"
+          stroke-linecap="round" opacity=".8"/>
+
+        <circle cx="200" cy="200" r="37"
+          fill="#111426" stroke="url(#goldLine)"
+          stroke-width="3"/>
+
+        <circle cx="200" cy="200" r="29"
+          fill="none" stroke="#e6c477"
+          stroke-width=".8" opacity=".65"/>
+
+        <circle cx="200" cy="200" r="23"
+          fill="url(#wheelBase)"
+          stroke="#fff0bd" stroke-width=".8"/>
+
+        <path d="M200 182 L205 194 L218 195 L208 204
+                 L211 217 L200 210 L189 217 L192 204
+                 L182 195 L195 194 Z"
+          fill="url(#goldLine)"/>
+
+        <circle cx="200" cy="200" r="4"
+          fill="#fff8dc"/>
+      </svg>
+    </div>
+
+  </div>
+
+  <button id="spinButton" class="spin-button"
+    type="button">
+    <span class="spin-icon">✦</span>
+    <span id="buttonText">بچرخون!</span>
+    <span class="spin-icon">✦</span>
+  </button>
+
+  <div id="resultBox" class="result-box"
+    aria-live="polite" aria-atomic="true">
+
+    <div class="result-label">نتیجه گردونه</div>
+
+    <div id="result" class="result-value">
+      منتظر شانس خودت باش...
+    </div>
+
+  </div>
+
+  <section class="balance-card" aria-label="موجودی سکه">
+    <div class="balance-info">
+      <div class="balance-label">موجودی سکه‌های شما</div>
+      <div class="balance-number"><span id="coinBalance">100</span> <span style="font-size:13px">سکه</span></div>
+      <div class="balance-caption">سکه‌های پلاتو تاریخ انقضا ندارند</div>
+    </div>
+    <svg class="coin-logo" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-label="سکه پلاتو">
+  <defs>
+    <linearGradient id="goldEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff0a6"/><stop offset=".28" stop-color="#d99b26"/>
+      <stop offset=".55" stop-color="#fff0a6"/><stop offset=".8" stop-color="#a96a12"/>
+      <stop offset="1" stop-color="#f8d56b"/>
+    </linearGradient>
+    <radialGradient id="coinFace" cx="35%" cy="25%" r="85%">
+      <stop offset="0" stop-color="#5a4930"/><stop offset=".5" stop-color="#302719"/>
+      <stop offset="1" stop-color="#17130e"/>
+    </radialGradient>
+    <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c52cff"/><stop offset=".52" stop-color="#7955f5"/>
+      <stop offset="1" stop-color="#00c4f5"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+  </defs>
+  <ellipse cx="256" cy="270" rx="222" ry="222" fill="#000" opacity=".55" filter="url(#shadow)"/>
+  <circle cx="256" cy="256" r="222" fill="#8b5b12"/>
+  <circle cx="256" cy="250" r="220" fill="url(#goldEdge)" stroke="#ffe7a0" stroke-width="3"/>
+  <circle cx="256" cy="250" r="207" fill="#9d6c1e" stroke="#fff0b1" stroke-width="2"/>
+  <circle cx="256" cy="250" r="198" fill="url(#coinFace)" stroke="#c99435" stroke-width="3"/>
+  <circle cx="256" cy="250" r="188" fill="none" stroke="#f8d77c" stroke-opacity=".35" stroke-width="1.5"/>
+  <circle cx="256" cy="250" r="181" fill="none" stroke="#f8d77c" stroke-opacity=".13" stroke-width="1"/>
+  <path d="M106 160 A190 190 0 0 1 405 145" fill="none" stroke="#fff4c8" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+  <path d="M100 310 A165 165 0 0 0 410 350" fill="none" stroke="#fff0b1" stroke-opacity=".1" stroke-width="2"/>
+  <g transform="translate(-17 -29) scale(.75)">
+    <path d="M 425 287 L 404 278 L 278 278 L 278 297 L 290 308 L 389 309 L 407 317 L 416 326 L 424 346 L 424 361 L 416 379 L 397 395 L 390 397 L 292 397 L 278 403 L 277 491 L 279 497 L 312 498 L 316 496 L 317 435 L 321 431 L 399 429 L 429 418 L 446 403 L 455 388 L 462 367 L 462 336 L 458 323 L 448 306 Z"
+      fill="url(#logoGrad)" stroke="#d9d4ff" stroke-opacity=".35" stroke-width="2"/>
+  </g>
+</svg>
+  </section>
+
+  <h2 class="section-heading">فروشگاه پلاتو</h2>
+  <p class="section-subtitle">سکه جمع کن و جایزه دلخواهت رو بخر</p>
+
+  <section class="shop-grid" id="shopGrid" aria-label="جوایز فروشگاه">
+    <article class="shop-item" data-price="20" data-name="اشتراک ۱ روزه">
+      <div class="shop-item-main">
+        <span class="shop-emoji avatar-preview"><svg class="avatar-art" aria-label="Plato Special Pass"><use href="#plato-pass-symbol"/></svg></span>
+        <div class="shop-item-info">
+          <span class="shop-name">اشتراک ۱ روزه</span>
+          <div class="shop-description">یک روز دسترسی ویژه به پلاتو</div>
+        </div>
+      </div>
+      <div class="shop-bottom"><span class="shop-price"><svg class="coin-mini-svg" aria-hidden="true"><use href="#plato-coin-symbol"/></svg><span>۲۰</span></span><button class="buy-button" type="button">خرید</button></div>
+    </article>
+
+    <article class="shop-item" data-price="90" data-name="اشتراک ۵ روزه">
+      <div class="shop-item-main">
+        <span class="shop-emoji avatar-preview"><svg class="avatar-art" aria-label="Plato Special Pass"><use href="#plato-pass-symbol"/></svg></span>
+        <div class="shop-item-info">
+          <span class="shop-name">اشتراک ۵ روزه</span>
+          <div class="shop-description">پنج روز استفاده از امکانات ویژه</div>
+        </div>
+      </div>
+      <div class="shop-bottom"><span class="shop-price"><svg class="coin-mini-svg" aria-hidden="true"><use href="#plato-coin-symbol"/></svg><span>۹۰</span></span><button class="buy-button" type="button">خرید</button></div>
+    </article>
+
+    <article class="shop-item" data-price="600" data-name="اشتراک یک‌ماهه">
+      <div class="shop-item-main">
+        <span class="shop-emoji avatar-preview"><svg class="avatar-art" aria-label="Plato Special Pass"><use href="#plato-pass-symbol"/></svg></span>
+        <div class="shop-item-info">
+          <span class="shop-name">اشتراک یک‌ماهه</span>
+          <div class="shop-description">اشتراک کامل یک‌ماهه پلاتو</div>
+        </div>
+      </div>
+      <div class="shop-bottom"><span class="shop-price"><svg class="coin-mini-svg" aria-hidden="true"><use href="#plato-coin-symbol"/></svg><span>۶۰۰</span></span><button class="buy-button" type="button">خرید</button></div>
+    </article>
+
+    <article class="shop-item" data-price="200" data-name="تخفیف ۳۰ درصدی">
+      <div class="shop-item-main">
+        <span class="shop-emoji avatar-preview"><svg class="avatar-art" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" aria-label="Plato Discount Icon">
+<defs>
+    <linearGradient id="disc_gold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff4c6"/>
+        <stop offset=".22" stop-color="#d9b45e"/>
+        <stop offset=".48" stop-color="#fff0a8"/>
+        <stop offset=".72" stop-color="#a87929"/>
+        <stop offset="1" stop-color="#f8dc8b"/>
+    </linearGradient>
+
+    <linearGradient id="disc_dark" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#373027"/>
+        <stop offset=".5" stop-color="#191714"/>
+        <stop offset="1" stop-color="#080808"/>
+    </linearGradient>
+
+    <radialGradient id="disc_center" cx=".35" cy=".25" r=".85">
+        <stop offset="0" stop-color="#403522"/>
+        <stop offset=".55" stop-color="#211b12"/>
+        <stop offset="1" stop-color="#0b0a08"/>
+    </radialGradient>
+
+    <filter id="disc_shadow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="7"/>
+    </filter>
+</defs>
+
+<circle cx="150" cy="155" r="116" fill="#000" opacity=".7" filter="url(#disc_shadow)"/>
+<circle cx="150" cy="150" r="119" fill="url(#disc_dark)" stroke="#8e692d" stroke-width="2"/>
+<circle cx="150" cy="150" r="112" fill="none" stroke="url(#disc_gold)" stroke-width="5"/>
+<circle cx="150" cy="150" r="101" fill="url(#disc_center)" stroke="#80602b" stroke-width="1.5"/>
+<circle cx="150" cy="150" r="92" fill="none" stroke="url(#disc_gold)" stroke-width="1" opacity=".4"/>
+
+<text x="150"
+      y="190"
+      text-anchor="middle"
+      font-family="Arial, sans-serif"
+      font-size="112"
+      font-weight="bold"
+      fill="url(#disc_gold)"
+      stroke="#9b742f"
+      stroke-width="1"
+      paint-order="stroke">
+    %
+</text>
+
+<path d="M75 72 Q150 31 225 72" fill="none" stroke="#fff0b0" stroke-width="2" opacity=".28" stroke-linecap="round"/>
+
+<circle cx="150" cy="47" r="2.5" fill="url(#disc_gold)"/>
+<circle cx="150" cy="253" r="2.5" fill="url(#disc_gold)"/>
+<circle cx="47" cy="150" r="2.5" fill="url(#disc_gold)"/>
+<circle cx="253" cy="150" r="2.5" fill="url(#disc_gold)"/>
+</svg></span>
+        <div class="shop-item-info">
+          <span class="shop-name">تخفیف ۳۰٪</span>
+          <div class="shop-description">کد تخفیف برای خرید اشتراک</div>
+        </div>
+      </div>
+      <div class="shop-bottom"><span class="shop-price"><svg class="coin-mini-svg" aria-hidden="true"><use href="#plato-coin-symbol"/></svg><span>۲۰۰</span></span><button class="buy-button" type="button">خرید</button></div>
+    </article>
+
+    <article class="shop-item" data-price="100" data-name="آواتار تاج">
+      <div class="shop-item-main">
+        <span class="shop-emoji avatar-preview"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="av0_bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16072f"/>
+      <stop offset=".5" stop-color="#481080"/>
+      <stop offset="1" stop-color="#100526"/>
+    </linearGradient>
+
+    <linearGradient id="av0_gold" x1="0" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#fff9b0"/>
+      <stop offset=".25" stop-color="#ffdc55"/>
+      <stop offset=".55" stop-color="#ffab18"/>
+      <stop offset=".8" stop-color="#d87808"/>
+      <stop offset="1" stop-color="#fff0a0"/>
+    </linearGradient>
+
+    <linearGradient id="av0_purple" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#e8a0ff"/>
+      <stop offset=".5" stop-color="#9c35f5"/>
+      <stop offset="1" stop-color="#4c0caa"/>
+    </linearGradient>
+
+    <radialGradient id="av0_shine">
+      <stop stop-color="#fff7c2" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#fff7c2" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="av0_glow">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="av0_shadow">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+
+    <clipPath id="av0_circle">
+      <circle cx="256" cy="256" r="244"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#av0_circle)">
+    <circle cx="256" cy="256" r="260" fill="url(#av0_bg)"/>
+
+    <circle cx="256" cy="256" r="224"
+      fill="none" stroke="#b66aff" stroke-width="2" opacity=".35"/>
+
+    <circle cx="256" cy="256" r="208"
+      fill="none" stroke="#ffd75e" stroke-width="2" opacity=".65"/>
+
+    <circle cx="256" cy="256" r="185"
+      fill="none" stroke="#a94dff" stroke-width="1" opacity=".4"/>
+
+    <circle cx="256" cy="230" r="170" fill="url(#av0_shine)" opacity=".12"/>
+
+    <g fill="#fff1a6" filter="url(#av0_glow)">
+      <path d="M90 145 L96 164 L115 170 L96 176 L90 195 L84 176 L65 170 L84 164Z"/>
+      <path d="M408 115 L413 130 L428 135 L413 140 L408 155 L403 140 L388 135 L403 130Z"/>
+      <path d="M405 325 L410 339 L424 344 L410 349 L405 363 L400 349 L386 344 L400 339Z"/>
+      <path d="M112 355 L116 367 L128 371 L116 375 L112 387 L108 375 L96 371 L108 367Z"/>
+    </g>
+
+    <g fill="#dcaaff">
+      <circle cx="150" cy="110" r="3"/>
+      <circle cx="370" cy="180" r="4"/>
+      <circle cx="100" cy="265" r="3"/>
+      <circle cx="350" cy="390" r="3"/>
+      <circle cx="190" cy="410" r="4"/>
+      <circle cx="280" cy="90" r="3"/>
+    </g>
+
+    <path d="M116 304 L88 173 L176 235 L256 105 L336 235 L424 173 L396 304Z"
+      fill="#000" opacity=".55" filter="url(#av0_shadow)"
+      transform="translate(0 15)"/>
+
+    <path d="M116 294 L88 157 L176 224 L256 91 L336 224 L424 157 L396 294Z"
+      fill="url(#av0_gold)" stroke="#fff0a0" stroke-width="5"
+      stroke-linejoin="round" filter="url(#av0_glow)"/>
+
+    <path d="M132 274 L111 190 L177 245 L256 117 L335 245 L401 190 L380 274Z"
+      fill="url(#av0_purple)" stroke="#ffec9c" stroke-width="3"/>
+
+    <path d="M116 294 Q256 320 396 294 L384 336 Q256 366 128 336Z"
+      fill="url(#av0_gold)" stroke="#fff1ad" stroke-width="4"/>
+
+    <path d="M130 310 Q256 336 382 310"
+      fill="none" stroke="#fff9d1" stroke-width="3" opacity=".8"/>
+
+    <path d="M145 332 Q256 355 367 332"
+      fill="none" stroke="#a94e08" stroke-width="3" opacity=".7"/>
+
+    <g stroke="#fff1a6" stroke-width="3">
+      <circle cx="176" cy="242" r="14" fill="#ff3c8e"/>
+      <circle cx="256" cy="177" r="19" fill="#20dfff"/>
+      <circle cx="336" cy="242" r="14" fill="#ff3c8e"/>
+      <circle cx="256" cy="309" r="13" fill="#8e30ff"/>
+    </g>
+
+    <g fill="#fff" opacity=".85">
+      <circle cx="171" cy="237" r="4"/>
+      <circle cx="249" cy="169" r="5"/>
+      <circle cx="331" cy="237" r="4"/>
+    </g>
+
+    <g fill="url(#av0_gold)" stroke="#fff5b4" stroke-width="3">
+      <circle cx="88" cy="157" r="10"/>
+      <circle cx="176" cy="224" r="9"/>
+      <circle cx="256" cy="91" r="12"/>
+      <circle cx="336" cy="224" r="9"/>
+      <circle cx="424" cy="157" r="10"/>
+    </g>
+
+    <g fill="#fff2b0">
+      <circle cx="155" cy="298" r="4"/>
+      <circle cx="205" cy="310" r="4"/>
+      <circle cx="307" cy="310" r="4"/>
+      <circle cx="357" cy="298" r="4"/>
+    </g>
+
+    <path d="M256 52 L262 70 L280 76 L262 82 L256 100 L250 82 L232 76 L250 70Z"
+      fill="#fffbd2" filter="url(#av0_glow)"/>
+
+    <circle cx="256" cy="256" r="244"
+      fill="none" stroke="url(#av0_gold)" stroke-width="9"/>
+  </g>
+</svg></span>
+        <div class="shop-item-info">
+          <span class="shop-name">آواتار تاج</span>
+          <div class="shop-description">آواتار اختصاصی پلاتو</div>
+        </div>
+      </div>
+      <div class="shop-bottom"><span class="shop-price"><svg class="coin-mini-svg" aria-hidden="true"><use href="#plato-coin-symbol"/></svg><span>۱۰۰</span></span><button class="buy-button" type="button">خرید</button></div>
+    </article>
+
+    <article class="shop-item" data-price="200" data-name="آواتار پرچم پرشین">
+      <div class="shop-item-main">
+        <span class="shop-emoji avatar-preview"><svg class="avatar-art" viewBox="0 0 512 512"
+     xmlns="http://www.w3.org/2000/svg">
+
+  <defs>
+    <clipPath id="av1_circleClip">
+      <circle cx="256" cy="256" r="220"/>
+    </clipPath>
+
+    <linearGradient id="av1_gold" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#fff5ce"/>
+      <stop offset="45%" stop-color="#e5b94e"/>
+      <stop offset="100%" stop-color="#a96b19"/>
+    </linearGradient>
+
+    <filter id="av1_shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+
+  <circle cx="256" cy="256" r="242" fill="#081323"/>
+  <circle cx="256" cy="256" r="232"
+          fill="none" stroke="#d7ad55" stroke-width="5"/>
+
+  <g clip-path="url(#av1_circleClip)">
+    <rect x="36" y="36" width="440" height="146.7" fill="#239b56"/>
+    <rect x="36" y="182.7" width="440" height="146.6" fill="#ffffff"/>
+    <rect x="36" y="329.3" width="440" height="146.7" fill="#da2938"/>
+
+    <text x="256" y="278"
+          text-anchor="middle"
+          font-family="Arial, sans-serif"
+          font-size="65"
+          font-weight="900"
+          letter-spacing="3"
+          fill="#071323"
+          stroke="#071323"
+          stroke-width="10"
+          opacity="0.65"
+          filter="url(#av1_shadow)">PERSIAN</text>
+
+    <text x="256" y="266"
+          text-anchor="middle"
+          font-family="Arial, sans-serif"
+          font-size="65"
+          font-weight="900"
+          letter-spacing="3"
+          fill="url(#av1_gold)"
+          stroke="#704716"
+          stroke-width="1.5"
+          paint-order="stroke fill">PERSIAN</text>
+  </g>
+
+  <circle cx="256" cy="256" r="220"
+          fill="none" stroke="#fff0c2"
+          stroke-width="3"/>
+  <circle cx="256" cy="256" r="232"
+          fill="none" stroke="#d7ad55"
+          stroke-width="5"/>
+
+</svg></span>
+        <div class="shop-item-info">
+          <span class="shop-name">آواتار پرچم پرشین</span>
+          <div class="shop-description">آواتار اختصاصی پلاتو</div>
+        </div>
+      </div>
+      <div class="shop-bottom"><span class="shop-price"><svg class="coin-mini-svg" aria-hidden="true"><use href="#plato-coin-symbol"/></svg><span>۲۰۰</span></span><button class="buy-button" type="button">خرید</button></div>
+    </article>
+
+    <article class="shop-item" data-price="300" data-name="آواتار اسپایدرمن">
+      <div class="shop-item-main">
+        <span class="shop-emoji avatar-preview"><svg class="avatar-art"
+viewBox="0 0 512 512"
+xmlns="http://www.w3.org/2000/svg">
+
+<defs>
+  <radialGradient id="av2_redMask" cx="35%" cy="24%" r="80%">
+    <stop offset="0" stop-color="#FF6565"/>
+    <stop offset=".38" stop-color="#E51A2D"/>
+    <stop offset=".75" stop-color="#A90019"/>
+    <stop offset="1" stop-color="#50000C"/>
+  </radialGradient>
+
+  <linearGradient id="av2_outerRim" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#F8DFA6"/>
+    <stop offset=".45" stop-color="#A66C2B"/>
+    <stop offset="1" stop-color="#FFE8AC"/>
+  </linearGradient>
+
+  <linearGradient id="av2_eyeFill" x1="0" y1="0" x2=".7" y2="1">
+    <stop stop-color="#FFFFFF"/>
+    <stop offset=".65" stop-color="#EAF4FF"/>
+    <stop offset="1" stop-color="#A9BED5"/>
+  </linearGradient>
+
+  <clipPath id="av2_faceClip">
+    <path d="M256 53 C155 53 91 127 91 238
+    C91 345 155 422 256 459
+    C357 422 421 345 421 238
+    C421 127 357 53 256 53Z"/>
+  </clipPath>
+</defs>
+
+<circle cx="256" cy="256" r="250" fill="#02040A"/>
+<circle cx="256" cy="256" r="242" fill="url(#av2_outerRim)"/>
+<circle cx="256" cy="256" r="231" fill="#10141E"/>
+<circle cx="256" cy="256" r="220" fill="#03050A"/>
+
+<path d="M256 53 C155 53 91 127 91 238
+C91 345 155 422 256 459
+C357 422 421 345 421 238
+C421 127 357 53 256 53Z"
+fill="url(#av2_redMask)"
+stroke="#270008"
+stroke-width="10"/>
+
+<g clip-path="url(#av2_faceClip)">
+
+  <path d="M256 35V475 M65 238H447
+  M91 75L421 405 M421 75L91 405"
+  stroke="#69000E"
+  stroke-width="5"
+  opacity=".65"/>
+
+  <g fill="none"
+  stroke="#55000C"
+  stroke-width="4"
+  stroke-linecap="round">
+
+    <path d="M256 55V186 M256 326V462
+    M95 238L205 238 M307 238L417 238
+    M113 108L216 211 M399 108L296 211
+    M113 370L216 265 M399 370L296 265"/>
+
+    <path d="M256 186L220 204L181 215
+    M256 186L292 204L331 215"/>
+
+    <path d="M256 326L220 295L181 270
+    M256 326L292 295L331 270"/>
+
+    <path d="M181 215L211 242L181 270
+    M331 215L301 242L331 270"/>
+  </g>
+
+  <g fill="none"
+  stroke="#FF9B9B"
+  stroke-width="1.5"
+  opacity=".38">
+
+    <path d="M256 65V180 M256 332V447
+    M104 238H194 M318 238H408
+    M123 119L207 202 M389 119L305 202
+    M123 359L207 276 M389 359L305 276"/>
+
+    <path d="M181 215Q256 176 331 215
+    M181 270Q256 320 331 270"/>
+  </g>
+
+  <path d="M108 215Q160 162 238 210
+  Q228 267 173 290Q122 274 108 215Z"
+  fill="#070910"
+  stroke="#080A11"
+  stroke-width="9"/>
+
+  <path d="M404 215Q352 162 274 210
+  Q284 267 339 290Q390 274 404 215Z"
+  fill="#070910"
+  stroke="#080A11"
+  stroke-width="9"/>
+
+  <path d="M120 216Q165 179 226 214
+  Q214 252 174 276Q137 265 120 216Z"
+  fill="url(#av2_eyeFill)"
+  stroke="#202630"
+  stroke-width="3"/>
+
+  <path d="M392 216Q347 179 286 214
+  Q298 252 338 276Q375 265 392 216Z"
+  fill="url(#av2_eyeFill)"
+  stroke="#202630"
+  stroke-width="3"/>
+
+  <path d="M134 215Q175 189 215 213
+  M378 215Q337 189 297 213"
+  fill="none"
+  stroke="white"
+  stroke-width="3"
+  opacity=".85"/>
+
+  <path d="M256 55V180 M256 328V455"
+  stroke="#FFAAAA"
+  stroke-width="2"
+  opacity=".3"/>
+
+  <path d="M142 315Q190 385 256 415
+  Q322 385 370 315"
+  fill="none"
+  stroke="#6B0010"
+  stroke-width="4"
+  opacity=".7"/>
+
+  <path d="M151 117Q190 78 237 73"
+  fill="none"
+  stroke="#FFC0C0"
+  stroke-width="6"
+  opacity=".2"
+  stroke-linecap="round"/>
+
+</g>
+
+<circle cx="256" cy="256" r="219"
+fill="none"
+stroke="#FFCB78"
+stroke-width="4"/>
+
+<circle cx="256" cy="256" r="235"
+fill="none"
+stroke="#FFF0C9"
+stroke-width="2"/>
+
+</svg></span>
+        <div class="shop-item-info">
+          <span class="shop-name">آواتار اسپایدرمن</span>
+          <div class="shop-description">آواتار اختصاصی پلاتو</div>
+        </div>
+      </div>
+      <div class="shop-bottom"><span class="shop-price"><svg class="coin-mini-svg" aria-hidden="true"><use href="#plato-coin-symbol"/></svg><span>۳۰۰</span></span><button class="buy-button" type="button">خرید</button></div>
+    </article>
+
+    <article class="shop-item" data-price="400" data-name="آواتار کاپیتان آمریکا">
+      <div class="shop-item-main">
+        <span class="shop-emoji avatar-preview"><svg class="avatar-art" viewBox="0 0 512 512"
+xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="av3_red" cx="32%" cy="25%" r="80%">
+    <stop stop-color="#FF8989"/>
+    <stop offset=".48" stop-color="#E52334"/>
+    <stop offset="1" stop-color="#790817"/>
+  </radialGradient>
+  <radialGradient id="av3_white" cx="30%" cy="25%" r="80%">
+    <stop stop-color="#FFFFFF"/>
+    <stop offset=".65" stop-color="#E0E6EF"/>
+    <stop offset="1" stop-color="#8C9BAF"/>
+  </radialGradient>
+  <radialGradient id="av3_blue" cx="30%" cy="20%" r="80%">
+    <stop stop-color="#4E9CEB"/>
+    <stop offset=".6" stop-color="#15519A"/>
+    <stop offset="1" stop-color="#061C45"/>
+  </radialGradient>
+  <filter id="av3_shadow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="9"/>
+  </filter>
+</defs>
+
+<ellipse cx="256" cy="275" rx="218" ry="218"
+fill="#000" opacity=".5" filter="url(#av3_shadow)"/>
+
+<circle cx="256" cy="256" r="231"
+fill="#07101F" stroke="#35445B" stroke-width="5"/>
+
+<circle cx="256" cy="256" r="222"
+fill="url(#av3_red)" stroke="#F6B5B5" stroke-width="3"/>
+
+<circle cx="256" cy="256" r="177"
+fill="url(#av3_white)" stroke="#8C1520" stroke-width="4"/>
+
+<circle cx="256" cy="256" r="132"
+fill="url(#av3_red)" stroke="#F5D8D8" stroke-width="4"/>
+
+<circle cx="256" cy="256" r="87"
+fill="url(#av3_blue)" stroke="#A7C5E8" stroke-width="4"/>
+
+<path d="M256 194 L270 238 L316 238
+L279 266 L293 310 L256 283
+L219 310 L233 266 L196 238 L242 238Z"
+fill="url(#av3_white)" stroke="#AAB6C7" stroke-width="2.5"/>
+
+<path d="M256 194L256 283L219 310L233 266
+L196 238L242 238Z"
+fill="#FFFFFF" opacity=".12"/>
+
+<path d="M85 173Q145 60 250 44"
+fill="none" stroke="#FFFFFF" stroke-width="8"
+opacity=".22" stroke-linecap="round"/>
+
+<path d="M101 140Q148 78 213 60"
+fill="none" stroke="#FFFFFF" stroke-width="3"
+opacity=".35" stroke-linecap="round"/>
+
+<circle cx="256" cy="256" r="222"
+fill="none" stroke="#FFE4E8" stroke-width="2"
+opacity=".7"/>
+
+<circle cx="256" cy="256" r="175"
+fill="none" stroke="#FFFFFF" stroke-width="2"
+opacity=".5"/>
+
+<circle cx="256" cy="256" r="130"
+fill="none" stroke="#FFFFFF" stroke-width="2"
+opacity=".4"/>
+</svg></span>
+        <div class="shop-item-info">
+          <span class="shop-name">آواتار کاپیتان آمریکا</span>
+          <div class="shop-description">آواتار اختصاصی پلاتو</div>
+        </div>
+      </div>
+      <div class="shop-bottom"><span class="shop-price"><svg class="coin-mini-svg" aria-hidden="true"><use href="#plato-coin-symbol"/></svg><span>۴۰۰</span></span><button class="buy-button" type="button">خرید</button></div>
+    </article>
+
+    <article class="shop-item" data-price="800" data-name="آواتار پلاتو VIP">
+      <div class="shop-item-main">
+        <span class="shop-emoji avatar-preview"><svg class="avatar-art"
+     viewBox="0 0 1536 1536"
+     xmlns="http://www.w3.org/2000/svg"
+     aria-label="PLATO VIP">
+
+<defs>
+    <radialGradient id="av4_navy" cx="50%" cy="44%" r="65%">
+        <stop offset="0%" stop-color="#1b3c70"/>
+        <stop offset="65%" stop-color="#0b1b39"/>
+        <stop offset="100%" stop-color="#030a18"/>
+    </radialGradient>
+
+    <linearGradient id="av4_ring" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#8ba9d9"/>
+        <stop offset="45%" stop-color="#294d80"/>
+        <stop offset="100%" stop-color="#789bd0"/>
+    </linearGradient>
+
+    <filter id="av4_blueGlow">
+        <feGaussianBlur stdDeviation="9" result="blur"/>
+        <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+    </filter>
+</defs>
+
+<circle cx="768" cy="768" r="750" fill="url(#av4_navy)"/>
+
+<circle cx="768" cy="768" r="731"
+        fill="none"
+        stroke="url(#av4_ring)"
+        stroke-width="12"/>
+
+<circle cx="768" cy="768" r="710"
+        fill="none"
+        stroke="#5579ad"
+        stroke-width="3"
+        opacity=".7"/>
+
+<g transform="translate(-51 330) scale(1.05)">
+<path fill="#ffffff"
+      fill-rule="evenodd"
+      d="M 1223 316 L 1256 315 L 1283 323 L 1302 337 L 1318 362 L 1323 390 L 1318 421 L 1301 446 L 1289 456 L 1273 464 L 1257 468 L 1229 468 L 1200 457 L 1184 443 L 1169 418 L 1165 401 L 1165 383 L 1169 365 L 1177 348 L 1195 329 Z
+M 923 282 L 919 289 L 921 313 L 989 314 L 994 318 L 994 492 L 996 496 L 1002 498 L 1029 497 L 1031 494 L 1031 319 L 1036 314 L 1104 313 L 1110 305 L 1110 284 L 1108 282 Z
+M 791 285 L 729 410 L 690 496 L 722 498 L 728 495 L 807 327 L 812 325 L 826 351 L 890 494 L 894 497 L 930 497 L 927 485 L 832 287 L 827 283 L 818 282 Z
+M 1206 285 L 1182 295 L 1163 308 L 1145 328 L 1134 348 L 1127 370 L 1126 405 L 1138 441 L 1149 460 L 1164 475 L 1182 488 L 1208 498 L 1230 502 L 1253 502 L 1285 496 L 1305 488 L 1319 480 L 1337 463 L 1348 447 L 1357 425 L 1361 407 L 1361 377 L 1355 352 L 1347 334 L 1336 319 L 1321 305 L 1304 294 L 1284 286 L 1261 281 L 1229 281 Z
+M 510 281 L 507 293 L 507 495 L 511 498 L 656 497 L 658 477 L 653 466 L 551 466 L 547 463 L 545 458 L 546 290 L 540 281 Z
+M 425 287 L 404 278 L 278 278 L 278 297 L 290 308 L 389 309 L 407 317 L 416 326 L 424 346 L 424 361 L 416 379 L 397 395 L 390 397 L 292 397 L 278 403 L 277 491 L 279 497 L 312 498 L 316 496 L 317 435 L 321 431 L 399 429 L 429 418 L 446 403 L 455 388 L 462 367 L 462 336 L 458 323 L 448 306 Z"/>
+</g>
+
+<g filter="url(#av4_blueGlow)">
+    <path d="M330 1010 H570"
+          stroke="#398dff"
+          stroke-width="5"/>
+
+    <path d="M966 1010 H1206"
+          stroke="#398dff"
+          stroke-width="5"/>
+</g>
+
+<text x="768"
+      y="1050"
+      text-anchor="middle"
+      fill="#ffffff"
+      font-size="112"
+      font-weight="800"
+      letter-spacing="24"
+      font-family="Arial, sans-serif">
+    VIP
+</text>
+
+</svg></span>
+        <div class="shop-item-info">
+          <span class="shop-name">آواتار پلاتو VIP</span>
+          <div class="shop-description">آواتار اختصاصی پلاتو</div>
+        </div>
+      </div>
+      <div class="shop-bottom"><span class="shop-price"><svg class="coin-mini-svg" aria-hidden="true"><use href="#plato-coin-symbol"/></svg><span>۸۰۰</span></span><button class="buy-button" type="button">خرید</button></div>
+    </article>
+  </section>
+
+  
+
+
+
+  <div class="footer">
+    ✦ &nbsp; ساخته شده توسط H*N &nbsp; ✦
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="result-modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultModalTitle">
+    <div class="result-modal">
+      <div class="modal-confetti" id="modalConfetti" aria-hidden="true"></div>
+      <h3 id="resultModalTitle">نتیجه گردونه</h3>
+      <div class="modal-prize" id="modalPrize"></div>
+      <p id="modalMessage"></p>
+      <button type="button" id="closeResultModal">باشه</button>
+    </div>
+  </div>
+
+
+            </main>
+        </div>
+
+        
+        <!-- DEDICATED CATEGORY VIEW ALL PAGE -->
+        <div id="view-category-all" class="view-section" style="padding: 16px 14px 95px;">
+            <div class="category-all-header">
+                <h2 class="section-title" id="category-all-title" style="margin:0;">لیست کامل</h2>
+                <button type="button" class="category-all-close" id="closeCategoryAllBtn" onclick="closeCategoryViewAll()" aria-label="بستن">×</button>
+            </div>
+            <div class="category-all-grid" id="categoryAllGrid"></div>
+        </div>
+
         <!-- DEDICATED MOVIE PAGE -->
         <div id="view-movie" class="view-section" style="padding-bottom: 90px; background: var(--bg-main);">
             <div class="movie-detail-content" style="padding-top: 15px;">
@@ -1664,8 +3991,134 @@
                 </div>
                 
                 <div class="video-container" id="realPlayerContainer">
-                    <video id="videoPlayer" controls controlsList="nodownload" playsinline preload="metadata"></video>
-                    <button class="quality-badge" id="qualityToggleBtn" onclick="toggleVideoQuality()">کیفیت: عادی (HD)</button>
+    <video
+      id="videoPlayer"
+      class="video-el"
+      controlsList="nodownload"
+      playsinline
+      webkit-playsinline
+      preload="auto"
+    ></video>
+
+    <div class="controls-overlay" id="controlsOverlay">
+      <div class="top-bar">
+        <div class="media-meta">
+          <div class="plato-top-logo-wrap" aria-label="PLATO">
+            <svg class="plato-top-logo" viewBox="265 270 1105 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PLATO">
+              <path fill-rule="evenodd" d="M 1223 316 L 1256 315 L 1283 323 L 1302 337 L 1318 362 L 1323 390 L 1318 421 L 1301 446 L 1289 456 L 1273 464 L 1257 468 L 1229 468 L 1200 457 L 1184 443 L 1169 418 L 1165 401 L 1165 383 L 1169 365 L 1177 348 L 1195 329 Z
+M 923 282 L 919 289 L 921 313 L 989 314 L 994 318 L 994 492 L 996 496 L 1002 498 L 1029 497 L 1031 494 L 1031 319 L 1036 314 L 1104 313 L 1110 305 L 1110 284 L 1108 282 Z
+M 791 285 L 729 410 L 690 496 L 722 498 L 728 495 L 807 327 L 812 325 L 826 351 L 890 494 L 894 497 L 930 497 L 927 485 L 832 287 L 827 283 L 818 282 Z
+M 1206 285 L 1182 295 L 1163 308 L 1145 328 L 1134 348 L 1127 370 L 1126 405 L 1138 441 L 1149 460 L 1164 475 L 1182 488 L 1208 498 L 1230 502 L 1253 502 L 1285 496 L 1305 488 L 1319 480 L 1337 463 L 1348 447 L 1357 425 L 1361 407 L 1361 377 L 1355 352 L 1347 334 L 1336 319 L 1321 305 L 1304 294 L 1284 286 L 1261 281 L 1229 281 Z
+M 510 281 L 507 293 L 507 495 L 511 498 L 656 497 L 658 477 L 653 466 L 551 466 L 547 463 L 545 458 L 546 290 L 540 281 Z
+M 425 287 L 404 278 L 278 278 L 278 297 L 290 308 L 389 309 L 407 317 L 416 326 L 424 346 L 424 361 L 416 379 L 397 395 L 390 397 L 292 397 L 278 403 L 277 491 L 279 497 L 312 498 L 316 496 L 317 435 L 321 431 L 399 429 L 429 418 L 446 403 L 455 388 L 462 367 L 462 336 L 458 323 L 448 306 Z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="tv-btn pill-btn tv-navigable" id="speedBtn" aria-label="سرعت پخش">
+            <span id="speedLabel">1x</span>
+          </button>
+          <button type="button" class="tv-btn icon-btn tv-navigable" id="fullscreenBtn" aria-label="تمام‌صفحه">
+            <svg id="fsIconExpand" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+              <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+              <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+            </svg>
+            <svg id="fsIconCompress" style="display:none" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3v3a2 2 0 0 1-2 2H3"/>
+              <path d="M21 8h-3a2 2 0 0 1-2-2V3"/>
+              <path d="M3 16h3a2 2 0 0 1 2 2v3"/>
+              <path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="center-transport">
+        <button type="button" class="tv-btn skip-btn tv-navigable" id="rewind10Btn" aria-label="۱۰ ثانیه عقب">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span class="skip-num">10s</span>
+        </button>
+
+        <button type="button" class="tv-btn play-hero-btn tv-navigable" id="playPauseBtn" aria-label="پخش یا توقف">
+          <svg id="playIcon" width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5.5v13l11-6.5-11-6.5z"/>
+          </svg>
+          <svg id="pauseIcon" style="display:none" width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1.5"/>
+            <rect x="14" y="5" width="4" height="14" rx="1.5"/>
+          </svg>
+        </button>
+
+        <button type="button" class="tv-btn skip-btn tv-navigable" id="forward10Btn" aria-label="۱۰ ثانیه جلو">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+          <span class="skip-num">10s</span>
+        </button>
+      </div>
+
+      <div class="bottom-dock">
+        <div class="timeline-row" dir="ltr">
+          <span class="time-readout" id="currentTimeText">00:00</span>
+          <div
+            class="progress-track tv-navigable"
+            id="progressTrack"
+            role="slider"
+            tabindex="0"
+            aria-label="نوار زمان ویدیو"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <div class="progress-rail">
+              <div class="progress-buffered" id="progressBuffered"></div>
+              <div class="progress-fill" id="progressFill"></div>
+              <div class="progress-thumb" id="progressThumb"></div>
+            </div>
+          </div>
+          <span class="time-readout" id="durationTimeText">00:00</span>
+        </div>
+
+        <div class="bottom-row">
+          <div class="bottom-group">
+            <button type="button" class="tv-btn icon-btn tv-navigable" id="muteBtn" aria-label="قطع یا وصل صدا">
+              <svg id="volOnIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+              <svg id="volMuteIcon" style="display:none" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <line x1="23" y1="9" x2="17" y2="15"/>
+                <line x1="17" y1="9" x2="23" y2="15"/>
+              </svg>
+            </button>
+            <button class="tv-btn pill-btn tv-navigable" id="qualityToggleBtn" onclick="toggleVideoQuality()">کیفیت: عادی (HD)</button>
+          </div>
+
+          <div class="bottom-group">
+            <button type="button" class="tv-btn pill-btn tv-navigable" id="pipBtn" aria-label="تصویر در تصویر">
+              تصویر در تصویر
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="speed-menu" id="speedMenu" role="menu">
+      <button type="button" class="speed-option" data-speed="0.75">0.75x</button>
+      <button type="button" class="speed-option active" data-speed="1">1x</button>
+      <button type="button" class="speed-option" data-speed="1.25">1.25x</button>
+      <button type="button" class="speed-option" data-speed="1.5">1.5x</button>
+      <button type="button" class="speed-option" data-speed="2">2x</button>
+    </div>
+
                 </div>
 
                 <div class="movie-info-card" id="modal-movie-info" style="display:none;">
@@ -1681,7 +4134,7 @@
     </div>
 
     <!-- BOTTOM NAVIGATION -->
-    <div class="bottom-nav" id="bottom-nav" style="display:none;">
+        <div class="bottom-nav" id="bottom-nav" style="display:none; max-width:460px;">
         <div class="nav-item active" onclick="switchNav('home')" id="nav-home">
             <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
             <span>خانه</span>
@@ -1690,6 +4143,31 @@
         <div class="nav-item" onclick="switchNav('favs')" id="nav-favs">
             <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
             <span>علاقه‌مندی‌ها</span>
+            <div class="nav-indicator"></div>
+        </div>
+        <div class="nav-item" onclick="switchNav('wheel')" id="nav-wheel">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 110" width="100" height="110" fill="none">
+  <g stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M50 5 L43 16 H57 Z" fill="currentColor" stroke="none"/>
+    <circle cx="50" cy="49" r="34"/>
+    <circle cx="50" cy="49" r="29.5" stroke-width="1.2"/>
+    <path d="M50 19.5 V40"/>
+    <path d="M50 58 V78.5"/>
+    <path d="M20.5 49 H41"/>
+    <path d="M59 49 H79.5"/>
+    <path d="M29.2 28.2 L43.6 42.6"/>
+    <path d="M56.4 55.4 L70.8 69.8"/>
+    <path d="M70.8 28.2 L56.4 42.6"/>
+    <path d="M43.6 55.4 L29.2 69.8"/>
+    <circle cx="50" cy="49" r="7"/>
+    <circle cx="50" cy="49" r="2" fill="currentColor" stroke="none"/>
+    <path d="M44 82 L40 96"/>
+    <path d="M56 82 L60 96"/>
+    <path d="M35 99 Q50 94 65 99"/>
+    <path d="M32 103 H68"/>
+  </g>
+</svg>
+            <span>گردونه</span>
             <div class="nav-indicator"></div>
         </div>
         <div class="nav-item" onclick="showPlatinoSoon()" id="nav-platino">
@@ -1705,7 +4183,6 @@
             <div class="nav-indicator"></div>
         </div>
     </div>
-
     <!-- FULLSCREEN INBOX -->
     <div class="modal-fullscreen" id="inboxModal">
         <div style="height:65px; background:var(--header-bg); border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; padding:0 20px; backdrop-filter:blur(15px);">
@@ -1781,9 +4258,17 @@
                     <span style="color:var(--text-muted);">حضور در سایت:</span>
                     <b id="ud-time"></b>
                 </div>
-                <div style="display:flex; justify-content:space-between; padding-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-color); padding-bottom:8px;">
                     <span style="color:var(--text-muted);">آخرین بازدید/دانلود:</span>
                     <b id="ud-last-movie"></b>
+                </div>
+                <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-color); padding-bottom:8px;">
+                    <span style="color:var(--text-muted);">موجودی سکه:</span>
+                    <b id="ud-coins">در حال دریافت...</b>
+                </div>
+                <div style="display:flex; justify-content:space-between; padding-bottom:8px;">
+                    <span style="color:var(--text-muted);">آخرین جایزه گردونه:</span>
+                    <b id="ud-last-wheel-prize">در حال دریافت...</b>
                 </div>
             </div>
 
@@ -1891,7 +4376,489 @@
         3: `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#1e293b"/><circle cx="50" cy="50" r="38" fill="#334155"/><path d="M56 18 L28 54 L50 54 L44 82 L72 46 L50 46 Z" fill="#facc15" stroke="#fef08a" stroke-width="2" stroke-linejoin="round"/></svg>`,
         4: `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fef08a"/><circle cx="50" cy="50" r="38" fill="#fde047"/><path d="M50 50 C25 15, 5 30, 15 65 C22 75, 40 65, 50 50 Z" fill="#f43f5e"/><path d="M50 50 C75 15, 95 30, 85 65 C78 75, 60 65, 50 50 Z" fill="#f43f5e"/><path d="M45 50 L22 82 L40 88 L50 55 Z" fill="#e11d48"/><path d="M55 50 L78 82 L60 88 L50 55 Z" fill="#e11d48"/><circle cx="50" cy="50" r="9" fill="#fda4af"/></svg>`,
         5: `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#dcfce7"/><circle cx="50" cy="50" r="38" fill="#a7f3d0"/><path d="M35 46 L35 65 C35 75, 65 75, 65 65 L65 46 Z" fill="#1e293b"/><polygon points="50,25 85,40 50,55 15,40" fill="#334155"/><polygon points="50,25 82,40 50,53 18,40" fill="#475569"/><circle cx="50" cy="40" r="3.5" fill="#facc15"/><path d="M50 40 Q 75 45 75 65" fill="none" stroke="#facc15" stroke-width="3"/><polygon points="71,65 79,65 77,80 73,80" fill="#eab308"/></svg>`,
-        6: `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fef08a"/><path d="M50 15 L61 38 L85 41 L67 58 L72 82 L50 70 L28 82 L33 58 L15 41 L39 38 Z" fill="#eab308" stroke="#ca8a04" stroke-width="2" stroke-linejoin="round"/></svg>`
+        6: `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fef08a"/><path d="M50 15 L61 38 L85 41 L67 58 L72 82 L50 70 L28 82 L33 58 L15 41 L39 38 Z" fill="#eab308" stroke="#ca8a04" stroke-width="2" stroke-linejoin="round"/></svg>`,
+        7: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="av0_bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16072f"/>
+      <stop offset=".5" stop-color="#481080"/>
+      <stop offset="1" stop-color="#100526"/>
+    </linearGradient>
+
+    <linearGradient id="av0_gold" x1="0" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#fff9b0"/>
+      <stop offset=".25" stop-color="#ffdc55"/>
+      <stop offset=".55" stop-color="#ffab18"/>
+      <stop offset=".8" stop-color="#d87808"/>
+      <stop offset="1" stop-color="#fff0a0"/>
+    </linearGradient>
+
+    <linearGradient id="av0_purple" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#e8a0ff"/>
+      <stop offset=".5" stop-color="#9c35f5"/>
+      <stop offset="1" stop-color="#4c0caa"/>
+    </linearGradient>
+
+    <radialGradient id="av0_shine">
+      <stop stop-color="#fff7c2" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#fff7c2" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="av0_glow">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="av0_shadow">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+
+    <clipPath id="av0_circle">
+      <circle cx="256" cy="256" r="244"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#av0_circle)">
+    <circle cx="256" cy="256" r="260" fill="url(#av0_bg)"/>
+
+    <circle cx="256" cy="256" r="224"
+      fill="none" stroke="#b66aff" stroke-width="2" opacity=".35"/>
+
+    <circle cx="256" cy="256" r="208"
+      fill="none" stroke="#ffd75e" stroke-width="2" opacity=".65"/>
+
+    <circle cx="256" cy="256" r="185"
+      fill="none" stroke="#a94dff" stroke-width="1" opacity=".4"/>
+
+    <circle cx="256" cy="230" r="170" fill="url(#av0_shine)" opacity=".12"/>
+
+    <g fill="#fff1a6" filter="url(#av0_glow)">
+      <path d="M90 145 L96 164 L115 170 L96 176 L90 195 L84 176 L65 170 L84 164Z"/>
+      <path d="M408 115 L413 130 L428 135 L413 140 L408 155 L403 140 L388 135 L403 130Z"/>
+      <path d="M405 325 L410 339 L424 344 L410 349 L405 363 L400 349 L386 344 L400 339Z"/>
+      <path d="M112 355 L116 367 L128 371 L116 375 L112 387 L108 375 L96 371 L108 367Z"/>
+    </g>
+
+    <g fill="#dcaaff">
+      <circle cx="150" cy="110" r="3"/>
+      <circle cx="370" cy="180" r="4"/>
+      <circle cx="100" cy="265" r="3"/>
+      <circle cx="350" cy="390" r="3"/>
+      <circle cx="190" cy="410" r="4"/>
+      <circle cx="280" cy="90" r="3"/>
+    </g>
+
+    <path d="M116 304 L88 173 L176 235 L256 105 L336 235 L424 173 L396 304Z"
+      fill="#000" opacity=".55" filter="url(#av0_shadow)"
+      transform="translate(0 15)"/>
+
+    <path d="M116 294 L88 157 L176 224 L256 91 L336 224 L424 157 L396 294Z"
+      fill="url(#av0_gold)" stroke="#fff0a0" stroke-width="5"
+      stroke-linejoin="round" filter="url(#av0_glow)"/>
+
+    <path d="M132 274 L111 190 L177 245 L256 117 L335 245 L401 190 L380 274Z"
+      fill="url(#av0_purple)" stroke="#ffec9c" stroke-width="3"/>
+
+    <path d="M116 294 Q256 320 396 294 L384 336 Q256 366 128 336Z"
+      fill="url(#av0_gold)" stroke="#fff1ad" stroke-width="4"/>
+
+    <path d="M130 310 Q256 336 382 310"
+      fill="none" stroke="#fff9d1" stroke-width="3" opacity=".8"/>
+
+    <path d="M145 332 Q256 355 367 332"
+      fill="none" stroke="#a94e08" stroke-width="3" opacity=".7"/>
+
+    <g stroke="#fff1a6" stroke-width="3">
+      <circle cx="176" cy="242" r="14" fill="#ff3c8e"/>
+      <circle cx="256" cy="177" r="19" fill="#20dfff"/>
+      <circle cx="336" cy="242" r="14" fill="#ff3c8e"/>
+      <circle cx="256" cy="309" r="13" fill="#8e30ff"/>
+    </g>
+
+    <g fill="#fff" opacity=".85">
+      <circle cx="171" cy="237" r="4"/>
+      <circle cx="249" cy="169" r="5"/>
+      <circle cx="331" cy="237" r="4"/>
+    </g>
+
+    <g fill="url(#av0_gold)" stroke="#fff5b4" stroke-width="3">
+      <circle cx="88" cy="157" r="10"/>
+      <circle cx="176" cy="224" r="9"/>
+      <circle cx="256" cy="91" r="12"/>
+      <circle cx="336" cy="224" r="9"/>
+      <circle cx="424" cy="157" r="10"/>
+    </g>
+
+    <g fill="#fff2b0">
+      <circle cx="155" cy="298" r="4"/>
+      <circle cx="205" cy="310" r="4"/>
+      <circle cx="307" cy="310" r="4"/>
+      <circle cx="357" cy="298" r="4"/>
+    </g>
+
+    <path d="M256 52 L262 70 L280 76 L262 82 L256 100 L250 82 L232 76 L250 70Z"
+      fill="#fffbd2" filter="url(#av0_glow)"/>
+
+    <circle cx="256" cy="256" r="244"
+      fill="none" stroke="url(#av0_gold)" stroke-width="9"/>
+  </g>
+</svg>`,
+        8: `<svg class="avatar-art" viewBox="0 0 512 512"
+     xmlns="http://www.w3.org/2000/svg">
+
+  <defs>
+    <clipPath id="av1_circleClip">
+      <circle cx="256" cy="256" r="220"/>
+    </clipPath>
+
+    <linearGradient id="av1_gold" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#fff5ce"/>
+      <stop offset="45%" stop-color="#e5b94e"/>
+      <stop offset="100%" stop-color="#a96b19"/>
+    </linearGradient>
+
+    <filter id="av1_shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+
+  <circle cx="256" cy="256" r="242" fill="#081323"/>
+  <circle cx="256" cy="256" r="232"
+          fill="none" stroke="#d7ad55" stroke-width="5"/>
+
+  <g clip-path="url(#av1_circleClip)">
+    <rect x="36" y="36" width="440" height="146.7" fill="#239b56"/>
+    <rect x="36" y="182.7" width="440" height="146.6" fill="#ffffff"/>
+    <rect x="36" y="329.3" width="440" height="146.7" fill="#da2938"/>
+
+    <text x="256" y="278"
+          text-anchor="middle"
+          font-family="Arial, sans-serif"
+          font-size="65"
+          font-weight="900"
+          letter-spacing="3"
+          fill="#071323"
+          stroke="#071323"
+          stroke-width="10"
+          opacity="0.65"
+          filter="url(#av1_shadow)">PERSIAN</text>
+
+    <text x="256" y="266"
+          text-anchor="middle"
+          font-family="Arial, sans-serif"
+          font-size="65"
+          font-weight="900"
+          letter-spacing="3"
+          fill="url(#av1_gold)"
+          stroke="#704716"
+          stroke-width="1.5"
+          paint-order="stroke fill">PERSIAN</text>
+  </g>
+
+  <circle cx="256" cy="256" r="220"
+          fill="none" stroke="#fff0c2"
+          stroke-width="3"/>
+  <circle cx="256" cy="256" r="232"
+          fill="none" stroke="#d7ad55"
+          stroke-width="5"/>
+
+</svg>`,
+        9: `<svg class="avatar-art"
+viewBox="0 0 512 512"
+xmlns="http://www.w3.org/2000/svg">
+
+<defs>
+  <radialGradient id="av2_redMask" cx="35%" cy="24%" r="80%">
+    <stop offset="0" stop-color="#FF6565"/>
+    <stop offset=".38" stop-color="#E51A2D"/>
+    <stop offset=".75" stop-color="#A90019"/>
+    <stop offset="1" stop-color="#50000C"/>
+  </radialGradient>
+
+  <linearGradient id="av2_outerRim" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#F8DFA6"/>
+    <stop offset=".45" stop-color="#A66C2B"/>
+    <stop offset="1" stop-color="#FFE8AC"/>
+  </linearGradient>
+
+  <linearGradient id="av2_eyeFill" x1="0" y1="0" x2=".7" y2="1">
+    <stop stop-color="#FFFFFF"/>
+    <stop offset=".65" stop-color="#EAF4FF"/>
+    <stop offset="1" stop-color="#A9BED5"/>
+  </linearGradient>
+
+  <clipPath id="av2_faceClip">
+    <path d="M256 53 C155 53 91 127 91 238
+    C91 345 155 422 256 459
+    C357 422 421 345 421 238
+    C421 127 357 53 256 53Z"/>
+  </clipPath>
+</defs>
+
+<circle cx="256" cy="256" r="250" fill="#02040A"/>
+<circle cx="256" cy="256" r="242" fill="url(#av2_outerRim)"/>
+<circle cx="256" cy="256" r="231" fill="#10141E"/>
+<circle cx="256" cy="256" r="220" fill="#03050A"/>
+
+<path d="M256 53 C155 53 91 127 91 238
+C91 345 155 422 256 459
+C357 422 421 345 421 238
+C421 127 357 53 256 53Z"
+fill="url(#av2_redMask)"
+stroke="#270008"
+stroke-width="10"/>
+
+<g clip-path="url(#av2_faceClip)">
+
+  <path d="M256 35V475 M65 238H447
+  M91 75L421 405 M421 75L91 405"
+  stroke="#69000E"
+  stroke-width="5"
+  opacity=".65"/>
+
+  <g fill="none"
+  stroke="#55000C"
+  stroke-width="4"
+  stroke-linecap="round">
+
+    <path d="M256 55V186 M256 326V462
+    M95 238L205 238 M307 238L417 238
+    M113 108L216 211 M399 108L296 211
+    M113 370L216 265 M399 370L296 265"/>
+
+    <path d="M256 186L220 204L181 215
+    M256 186L292 204L331 215"/>
+
+    <path d="M256 326L220 295L181 270
+    M256 326L292 295L331 270"/>
+
+    <path d="M181 215L211 242L181 270
+    M331 215L301 242L331 270"/>
+  </g>
+
+  <g fill="none"
+  stroke="#FF9B9B"
+  stroke-width="1.5"
+  opacity=".38">
+
+    <path d="M256 65V180 M256 332V447
+    M104 238H194 M318 238H408
+    M123 119L207 202 M389 119L305 202
+    M123 359L207 276 M389 359L305 276"/>
+
+    <path d="M181 215Q256 176 331 215
+    M181 270Q256 320 331 270"/>
+  </g>
+
+  <path d="M108 215Q160 162 238 210
+  Q228 267 173 290Q122 274 108 215Z"
+  fill="#070910"
+  stroke="#080A11"
+  stroke-width="9"/>
+
+  <path d="M404 215Q352 162 274 210
+  Q284 267 339 290Q390 274 404 215Z"
+  fill="#070910"
+  stroke="#080A11"
+  stroke-width="9"/>
+
+  <path d="M120 216Q165 179 226 214
+  Q214 252 174 276Q137 265 120 216Z"
+  fill="url(#av2_eyeFill)"
+  stroke="#202630"
+  stroke-width="3"/>
+
+  <path d="M392 216Q347 179 286 214
+  Q298 252 338 276Q375 265 392 216Z"
+  fill="url(#av2_eyeFill)"
+  stroke="#202630"
+  stroke-width="3"/>
+
+  <path d="M134 215Q175 189 215 213
+  M378 215Q337 189 297 213"
+  fill="none"
+  stroke="white"
+  stroke-width="3"
+  opacity=".85"/>
+
+  <path d="M256 55V180 M256 328V455"
+  stroke="#FFAAAA"
+  stroke-width="2"
+  opacity=".3"/>
+
+  <path d="M142 315Q190 385 256 415
+  Q322 385 370 315"
+  fill="none"
+  stroke="#6B0010"
+  stroke-width="4"
+  opacity=".7"/>
+
+  <path d="M151 117Q190 78 237 73"
+  fill="none"
+  stroke="#FFC0C0"
+  stroke-width="6"
+  opacity=".2"
+  stroke-linecap="round"/>
+
+</g>
+
+<circle cx="256" cy="256" r="219"
+fill="none"
+stroke="#FFCB78"
+stroke-width="4"/>
+
+<circle cx="256" cy="256" r="235"
+fill="none"
+stroke="#FFF0C9"
+stroke-width="2"/>
+
+</svg>`,
+        10: `<svg class="avatar-art" viewBox="0 0 512 512"
+xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="av3_red" cx="32%" cy="25%" r="80%">
+    <stop stop-color="#FF8989"/>
+    <stop offset=".48" stop-color="#E52334"/>
+    <stop offset="1" stop-color="#790817"/>
+  </radialGradient>
+  <radialGradient id="av3_white" cx="30%" cy="25%" r="80%">
+    <stop stop-color="#FFFFFF"/>
+    <stop offset=".65" stop-color="#E0E6EF"/>
+    <stop offset="1" stop-color="#8C9BAF"/>
+  </radialGradient>
+  <radialGradient id="av3_blue" cx="30%" cy="20%" r="80%">
+    <stop stop-color="#4E9CEB"/>
+    <stop offset=".6" stop-color="#15519A"/>
+    <stop offset="1" stop-color="#061C45"/>
+  </radialGradient>
+  <filter id="av3_shadow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="9"/>
+  </filter>
+</defs>
+
+<ellipse cx="256" cy="275" rx="218" ry="218"
+fill="#000" opacity=".5" filter="url(#av3_shadow)"/>
+
+<circle cx="256" cy="256" r="231"
+fill="#07101F" stroke="#35445B" stroke-width="5"/>
+
+<circle cx="256" cy="256" r="222"
+fill="url(#av3_red)" stroke="#F6B5B5" stroke-width="3"/>
+
+<circle cx="256" cy="256" r="177"
+fill="url(#av3_white)" stroke="#8C1520" stroke-width="4"/>
+
+<circle cx="256" cy="256" r="132"
+fill="url(#av3_red)" stroke="#F5D8D8" stroke-width="4"/>
+
+<circle cx="256" cy="256" r="87"
+fill="url(#av3_blue)" stroke="#A7C5E8" stroke-width="4"/>
+
+<path d="M256 194 L270 238 L316 238
+L279 266 L293 310 L256 283
+L219 310 L233 266 L196 238 L242 238Z"
+fill="url(#av3_white)" stroke="#AAB6C7" stroke-width="2.5"/>
+
+<path d="M256 194L256 283L219 310L233 266
+L196 238L242 238Z"
+fill="#FFFFFF" opacity=".12"/>
+
+<path d="M85 173Q145 60 250 44"
+fill="none" stroke="#FFFFFF" stroke-width="8"
+opacity=".22" stroke-linecap="round"/>
+
+<path d="M101 140Q148 78 213 60"
+fill="none" stroke="#FFFFFF" stroke-width="3"
+opacity=".35" stroke-linecap="round"/>
+
+<circle cx="256" cy="256" r="222"
+fill="none" stroke="#FFE4E8" stroke-width="2"
+opacity=".7"/>
+
+<circle cx="256" cy="256" r="175"
+fill="none" stroke="#FFFFFF" stroke-width="2"
+opacity=".5"/>
+
+<circle cx="256" cy="256" r="130"
+fill="none" stroke="#FFFFFF" stroke-width="2"
+opacity=".4"/>
+</svg>`,
+        11: `<svg class="avatar-art"
+     viewBox="0 0 1536 1536"
+     xmlns="http://www.w3.org/2000/svg"
+     aria-label="PLATO VIP">
+
+<defs>
+    <radialGradient id="av4_navy" cx="50%" cy="44%" r="65%">
+        <stop offset="0%" stop-color="#1b3c70"/>
+        <stop offset="65%" stop-color="#0b1b39"/>
+        <stop offset="100%" stop-color="#030a18"/>
+    </radialGradient>
+
+    <linearGradient id="av4_ring" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#8ba9d9"/>
+        <stop offset="45%" stop-color="#294d80"/>
+        <stop offset="100%" stop-color="#789bd0"/>
+    </linearGradient>
+
+    <filter id="av4_blueGlow">
+        <feGaussianBlur stdDeviation="9" result="blur"/>
+        <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+    </filter>
+</defs>
+
+<circle cx="768" cy="768" r="750" fill="url(#av4_navy)"/>
+
+<circle cx="768" cy="768" r="731"
+        fill="none"
+        stroke="url(#av4_ring)"
+        stroke-width="12"/>
+
+<circle cx="768" cy="768" r="710"
+        fill="none"
+        stroke="#5579ad"
+        stroke-width="3"
+        opacity=".7"/>
+
+<g transform="translate(-51 330) scale(1.05)">
+<path fill="#ffffff"
+      fill-rule="evenodd"
+      d="M 1223 316 L 1256 315 L 1283 323 L 1302 337 L 1318 362 L 1323 390 L 1318 421 L 1301 446 L 1289 456 L 1273 464 L 1257 468 L 1229 468 L 1200 457 L 1184 443 L 1169 418 L 1165 401 L 1165 383 L 1169 365 L 1177 348 L 1195 329 Z
+M 923 282 L 919 289 L 921 313 L 989 314 L 994 318 L 994 492 L 996 496 L 1002 498 L 1029 497 L 1031 494 L 1031 319 L 1036 314 L 1104 313 L 1110 305 L 1110 284 L 1108 282 Z
+M 791 285 L 729 410 L 690 496 L 722 498 L 728 495 L 807 327 L 812 325 L 826 351 L 890 494 L 894 497 L 930 497 L 927 485 L 832 287 L 827 283 L 818 282 Z
+M 1206 285 L 1182 295 L 1163 308 L 1145 328 L 1134 348 L 1127 370 L 1126 405 L 1138 441 L 1149 460 L 1164 475 L 1182 488 L 1208 498 L 1230 502 L 1253 502 L 1285 496 L 1305 488 L 1319 480 L 1337 463 L 1348 447 L 1357 425 L 1361 407 L 1361 377 L 1355 352 L 1347 334 L 1336 319 L 1321 305 L 1304 294 L 1284 286 L 1261 281 L 1229 281 Z
+M 510 281 L 507 293 L 507 495 L 511 498 L 656 497 L 658 477 L 653 466 L 551 466 L 547 463 L 545 458 L 546 290 L 540 281 Z
+M 425 287 L 404 278 L 278 278 L 278 297 L 290 308 L 389 309 L 407 317 L 416 326 L 424 346 L 424 361 L 416 379 L 397 395 L 390 397 L 292 397 L 278 403 L 277 491 L 279 497 L 312 498 L 316 496 L 317 435 L 321 431 L 399 429 L 429 418 L 446 403 L 455 388 L 462 367 L 462 336 L 458 323 L 448 306 Z"/>
+</g>
+
+<g filter="url(#av4_blueGlow)">
+    <path d="M330 1010 H570"
+          stroke="#398dff"
+          stroke-width="5"/>
+
+    <path d="M966 1010 H1206"
+          stroke="#398dff"
+          stroke-width="5"/>
+</g>
+
+<text x="768"
+      y="1050"
+      text-anchor="middle"
+      fill="#ffffff"
+      font-size="112"
+      font-weight="800"
+      letter-spacing="24"
+      font-family="Arial, sans-serif">
+    VIP
+</text>
+
+</svg>`
     };
 
     function getAvatar(id, username) { 
@@ -1902,26 +4869,70 @@
         return AVATARS[id];
     }
 
-    function openAvatarModal() {
+    const SHOP_AVATAR_MAP = {
+        7: 'آواتار تاج',
+        8: 'آواتار پرچم پرشین',
+        9: 'آواتار اسپایدرمن',
+        10: 'آواتار کاپیتان آمریکا',
+        11: 'آواتار پلاتو VIP'
+    };
+    let unlockedShopAvatarsSet = new Set();
+
+    async function refreshUnlockedShopAvatars() {
+        unlockedShopAvatarsSet = new Set();
+        if (!supabaseClient || !currentUserProfile) return;
+        try {
+            const { data } = await supabaseClient
+                .from('plato_shop_purchases')
+                .select('item_name')
+                .eq('user_id', currentUserProfile.id);
+            if (Array.isArray(data)) {
+                data.forEach(row => {
+                    for (const [avIdStr, itemName] of Object.entries(SHOP_AVATAR_MAP)) {
+                        if (row.item_name === itemName) unlockedShopAvatarsSet.add(Number(avIdStr));
+                    }
+                });
+            }
+        } catch (_) {}
+    }
+
+    async function openAvatarModal() {
         const grid = document.getElementById('avatarGrid'); 
         grid.innerHTML = '';
-        let currentAv = (currentUserProfile && currentUserProfile.avatar) ? currentUserProfile.avatar : 0;
+        let currentAv = (currentUserProfile && currentUserProfile.avatar) ? Number(currentUserProfile.avatar) : 0;
+        await refreshUnlockedShopAvatars();
 
-        for(let i=1; i<=6; i++) {
-            let cssClass = currentAv === i ? "avatar-option selected" : "avatar-option";
-            grid.innerHTML += `<div class="${cssClass}" onclick="selectAvatar(${i})">${AVATARS[i]}</div>`;
+        const lockSvg = '<div class="avatar-lock-overlay"><div class="avatar-lock-badge"><svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></div></div>';
+
+        for (let i = 1; i <= 11; i++) {
+            const isShopAv = Object.prototype.hasOwnProperty.call(SHOP_AVATAR_MAP, i);
+            const isLocked = isShopAv && !unlockedShopAvatarsSet.has(i) && currentAv !== i;
+            let cssClass = "avatar-option";
+            if (currentAv === i) cssClass += " selected";
+            if (isLocked) cssClass += " locked-avatar";
+            grid.innerHTML += `<div class="${cssClass}" onclick="selectAvatar(${i})">${AVATARS[i]}${isLocked ? lockSvg : ''}</div>`;
         }
         document.getElementById('avatarModal').classList.add('show');
     }
 
     async function selectAvatar(id) {
-        if(!currentUserProfile) return; 
+        if(!currentUserProfile) return;
+        const avNum = Number(id);
+        if (Object.prototype.hasOwnProperty.call(SHOP_AVATAR_MAP, avNum)) {
+            if (!unlockedShopAvatarsSet.has(avNum)) {
+                await refreshUnlockedShopAvatars();
+            }
+            if (!unlockedShopAvatarsSet.has(avNum) && Number(currentUserProfile.avatar) !== avNum) {
+                showCustomAlert('این آواتار قفل است؛ ابتدا از فروشگاه پلاتو خریداری کنید.');
+                return;
+            }
+        }
         showLoader(true);
         try {
-            const { error } = await supabaseClient.rpc('update_user_avatar', { new_avatar_id: id });
+            const { error } = await supabaseClient.rpc('update_user_avatar', { new_avatar_id: avNum });
             if (error) throw error;
-            currentUserProfile.avatar = id;
-            document.getElementById('sidebar-avatar-img').innerHTML = getAvatar(id, currentUserProfile.username);
+            currentUserProfile.avatar = avNum;
+            document.getElementById('sidebar-avatar-img').innerHTML = getAvatar(avNum, currentUserProfile.username);
             document.getElementById('avatarModal').classList.remove('show'); 
         } catch(e) {
             showCustomAlert('لطفاً مجدد تلاش کنید');
@@ -2228,6 +5239,11 @@
                 `;
             }
             
+            if (typeof window.syncPlatoWheelState === 'function') {
+                const hudUser = document.getElementById('topUsername');
+                if (hudUser && currentUserProfile.username) hudUser.textContent = currentUserProfile.username;
+                window.syncPlatoWheelState();
+            }
             updateHeartbeat(); 
             fetchFavorites().then(() => fetchMoviesFromDatabase());
             loadBanners();
@@ -2235,7 +5251,9 @@
             loadMarquee();
             checkNewsUpdates();
             
-            setInterval(async () => { 
+            if (window.__platoHeartbeatTimer) clearInterval(window.__platoHeartbeatTimer);
+            window.__platoHeartbeatTimer = setInterval(async () => { 
+                if (document.hidden) return;
                 if (currentUserProfile) {
                     const activeSessionOk = await verifyActivePlatoSession(currentUserProfile.id);
                     if (!activeSessionOk) return;
@@ -2253,6 +5271,7 @@
     }
 
     async function touchActivePlatoSession() {
+        if (document.hidden) return;
         if (!currentUserProfile || !supabaseClient) return;
         const sessionToken = getCurrentPlatoSessionToken();
         if (!sessionToken) return;
@@ -2262,6 +5281,7 @@
     }
 
     async function updateHeartbeat() { 
+        if (document.hidden) return;
         if(currentUserProfile && currentUserProfile.role !== 'admin') { 
             try { 
                 await supabaseClient.rpc('update_user_activity');
@@ -2370,6 +5390,8 @@
     };
 
     window.doLogout = async function() { 
+        if (window.__platoHeartbeatTimer) { clearInterval(window.__platoHeartbeatTimer); window.__platoHeartbeatTimer = null; }
+        if (typeof platoSyncFallbackTimer !== 'undefined' && platoSyncFallbackTimer) { clearInterval(platoSyncFallbackTimer); platoSyncFallbackTimer = null; }
         try {
             const sessionToken = getCurrentPlatoSessionToken();
             if (sessionToken && supabaseClient) {
@@ -2413,6 +5435,24 @@
             document.getElementById('view-news').classList.add('active-view'); 
             document.getElementById('news-notif').style.display = 'none'; 
             loadNewsUser(); 
+        }
+        if(target === 'wheel') {
+            if(!checkSubscription()) return;
+            if (window.__platoWheelEnabled === false && currentUserProfile?.role !== 'admin') {
+                showCustomAlert('متاسفانه فعلا بخش گردونه در دسترس نمیباشد');
+                return;
+            }
+            document.getElementById('view-wheel').classList.add('active-view');
+            const hudUser = document.getElementById('topUsername');
+            if (hudUser && currentUserProfile && currentUserProfile.username) {
+                hudUser.textContent = currentUserProfile.username;
+            }
+            if (typeof window.syncPlatoWheelState === 'function') {
+                window.syncPlatoWheelState();
+            }
+        }
+        if(target === 'category-all') {
+            document.getElementById('view-category-all').classList.add('active-view');
         }
         if(target === 'movie') { 
             document.getElementById('view-movie').classList.add('active-view'); 
@@ -2513,37 +5553,171 @@
         } catch(e) {}
     }
 
-    function renderDynamicList(list, containerId) {
-        const container = document.getElementById(containerId); 
-        container.innerHTML = "";
-        
-        if (list.length === 0) { 
-            container.parentElement.style.display = 'none'; 
-            return; 
-        } else { 
-            container.parentElement.style.display = 'block'; 
-        }
+    window.__platoCategoryCache = window.__platoCategoryCache || {};
 
-        list.forEach(item => {
-            const card = document.createElement("article"); 
+    window.openCategoryViewAll = function(containerId, titleLabel) {
+        const items = window.__platoCategoryCache[containerId] || [];
+        const grid = document.getElementById('categoryAllGrid');
+        const titleEl = document.getElementById('category-all-title');
+        if (!grid || !titleEl) return;
+
+        titleEl.textContent = titleLabel || 'لیست کامل';
+        grid.innerHTML = '';
+        grid.classList.toggle('youtube-grid', containerId === 'youtubeFaList');
+
+        items.forEach(item => {
+            const card = document.createElement("article");
             card.className = "movie-card";
+            card.tabIndex = 0;
+
             let newBadgeHTML = "";
-            if(item.updated_at) {
+            if (item.updated_at) {
                 let diffDays = (new Date() - new Date(item.updated_at)) / (1000 * 60 * 60 * 24);
-                if(diffDays <= 3 && diffDays >= 0) newBadgeHTML = `<div class="new-badge">جدید</div>`;
+                if (diffDays <= 3 && diffDays >= 0) newBadgeHTML = `<div class="new-badge">جدید</div>`;
             }
-            card.innerHTML = `${newBadgeHTML}<div class="poster"><img src="${item.poster}" loading="lazy"><div class="poster-overlay"></div></div><div class="movie-name">${item.title}</div>`;
-            
-            const favBtn = document.createElement("div"); 
+
+            const titleText = String(item.title || '');
+            let titleSizeClass = "";
+            if (titleText.length >= 26) titleSizeClass = " title-long";
+            else if (titleText.length >= 16) titleSizeClass = " title-med";
+
+            card.innerHTML = `${newBadgeHTML}<div class="poster"><img src="${item.poster}" loading="lazy"><div class="poster-overlay"></div></div><div class="movie-name${titleSizeClass}">${titleText}</div>`;
+
+            const favBtn = document.createElement("div");
             favBtn.className = favoritesArray.includes(item.id) ? "fav-btn active" : "fav-btn";
             favBtn.setAttribute('data-movie-id', item.id);
             favBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
-            favBtn.onclick = (e) => { toggleFav(e, item.id); }; 
-            
-            card.appendChild(favBtn); 
-            card.addEventListener("click", () => { openPlayer(item); }); 
+            favBtn.onclick = (e) => { toggleFav(e, item.id); };
+
+            card.appendChild(favBtn);
+            card.addEventListener("click", () => openPlayer(item));
+            card.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    openPlayer(item);
+                }
+            });
+            grid.appendChild(card);
+        });
+
+        switchNav('category-all');
+        const closeBtn = document.getElementById('closeCategoryAllBtn');
+        if (closeBtn) closeBtn.focus({ preventScroll: true });
+    };
+
+    window.closeCategoryViewAll = function() {
+        switchNav('home');
+    };
+
+    function renderDynamicList(list, containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = "";
+        window.__platoCategoryCache[containerId] = list;
+
+        const sectionHeader = container.parentElement ? container.parentElement.querySelector('.section-header') : null;
+        if (sectionHeader) {
+            const titleEl = sectionHeader.querySelector('.section-title');
+            const labelText = titleEl ? titleEl.textContent.trim() : 'لیست کامل';
+            let viewAllBtn = sectionHeader.querySelector('.view-all-btn');
+            if (!viewAllBtn) {
+                viewAllBtn = document.createElement('button');
+                viewAllBtn.type = 'button';
+                viewAllBtn.className = 'view-all-btn';
+                viewAllBtn.textContent = 'مشاهده همه';
+                sectionHeader.appendChild(viewAllBtn);
+            }
+            viewAllBtn.onclick = () => window.openCategoryViewAll(containerId, labelText);
+        }
+
+        if (list.length === 0) {
+            container.parentElement.style.display = 'none';
+            return;
+        } else {
+            container.parentElement.style.display = 'block';
+        }
+
+        list.forEach(item => {
+            const card = document.createElement("article");
+            card.className = "movie-card";
+            card.tabIndex = 0;
+
+            let newBadgeHTML = "";
+            if (item.updated_at) {
+                let diffDays = (new Date() - new Date(item.updated_at)) / (1000 * 60 * 60 * 24);
+                if (diffDays <= 3 && diffDays >= 0) newBadgeHTML = `<div class="new-badge">جدید</div>`;
+            }
+
+            const titleText = String(item.title || '');
+            let titleSizeClass = "";
+            if (titleText.length >= 26) titleSizeClass = " title-long";
+            else if (titleText.length >= 16) titleSizeClass = " title-med";
+
+            card.innerHTML = `${newBadgeHTML}<div class="poster"><img src="${item.poster}" loading="lazy"><div class="poster-overlay"></div></div><div class="movie-name${titleSizeClass}">${titleText}</div>`;
+
+            const favBtn = document.createElement("div");
+            favBtn.className = favoritesArray.includes(item.id) ? "fav-btn active" : "fav-btn";
+            favBtn.setAttribute('data-movie-id', item.id);
+            favBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+            favBtn.onclick = (e) => { toggleFav(e, item.id); };
+
+            let dragMoved = false;
+            card.appendChild(favBtn);
+            card.addEventListener("click", () => {
+                if (dragMoved) return;
+                openPlayer(item);
+            });
+            card.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    openPlayer(item);
+                }
+            });
             container.appendChild(card);
         });
+
+        if (!container.dataset.dragBound) {
+            container.dataset.dragBound = "1";
+            let isDown = false;
+            let startX = 0;
+            let scrollStart = 0;
+
+            container.addEventListener("mousedown", (e) => {
+                if (e.button !== 0 || e.target.closest(".fav-btn")) return;
+                isDown = true;
+                container.classList.add("is-dragging");
+                startX = e.pageX - container.offsetLeft;
+                scrollStart = container.scrollLeft;
+                container.querySelectorAll(".movie-card").forEach(c => { c._dragFlag = false; });
+            });
+
+            window.addEventListener("mouseup", () => {
+                if (!isDown) return;
+                isDown = false;
+                container.classList.remove("is-dragging");
+                setTimeout(() => {
+                    container.querySelectorAll(".movie-card").forEach(c => { c._dragFlag = false; });
+                }, 0);
+            });
+
+            container.addEventListener("mousemove", (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - container.offsetLeft;
+                const walk = (x - startX) * 1.4;
+                if (Math.abs(walk) > 6) {
+                    container.querySelectorAll(".movie-card").forEach(c => { c._dragFlag = true; });
+                }
+                container.scrollLeft = scrollStart - walk;
+            });
+
+            container.addEventListener("click", (e) => {
+                const card = e.target.closest(".movie-card");
+                if (card && card._dragFlag) {
+                    e.stopImmediatePropagation();
+                }
+            }, true);
+        }
     }
 
     document.getElementById("searchInput").addEventListener("input", function() {
@@ -2684,15 +5858,18 @@
         document.getElementById('resumeModal').classList.remove('show');
         document.getElementById("neonBanner").style.display = "none";
         document.getElementById("realPlayerContainer").style.display = "block";
-        videoPlayer.src = pendingVideoUrl;
-        
+        let startSec = 0;
         if (useSaved) { 
             let savedTime = localStorage.getItem('plato_prog_' + pendingVideoUrl); 
-            if(savedTime) videoPlayer.currentTime = parseFloat(savedTime); 
+            if(savedTime) startSec = parseFloat(savedTime) || 0; 
         }
-        try { 
-            await videoPlayer.play(); 
-        } catch(e) {}
+        if (typeof window.__platoAttachPlayerSource === 'function') {
+            window.__platoAttachPlayerSource(pendingVideoUrl, startSec);
+        } else {
+            videoPlayer.src = pendingVideoUrl;
+            if (startSec > 0) videoPlayer.currentTime = startSec;
+            try { await videoPlayer.play(); } catch(e) {}
+        }
     };
 
     videoPlayer.addEventListener('timeupdate', function() { 
@@ -2734,9 +5911,15 @@
 
     window.closePlayer = function() { 
         if(linkTimerInterval) clearInterval(linkTimerInterval); 
+        if(window.__platoPlayerStopLoop) window.__platoPlayerStopLoop();
         videoPlayer.pause(); 
         videoPlayer.removeAttribute("src"); 
         switchNav('home'); 
+    };
+
+    window.openPlatoWheel = function() {
+        closeSidebar();
+        switchNav('wheel');
     };
 
     window.openSidebar = function() {
@@ -2777,6 +5960,7 @@
         document.getElementById(tabId).classList.add('active'); 
         btn.classList.add('active');
         
+        if(tabId === 'tab-wheel-shop' && typeof window.loadAdminWheelShopConfig === 'function') window.loadAdminWheelShopConfig();
         if(tabId === 'tab-messages') loadAdminInbox();
         if(tabId === 'tab-users') loadAllUsers();
         if(tabId === 'tab-files') loadAdminMovies();
@@ -3376,22 +6560,50 @@
 
         document.getElementById('userDetailModal').classList.add('show');
 
+        document.getElementById('ud-coins').textContent = "در حال دریافت...";
+        document.getElementById('ud-last-wheel-prize').textContent = "در حال دریافت...";
         try {
             const todayStart = new Date();
             todayStart.setHours(0, 0, 0, 0);
             const dayStartIso = todayStart.toISOString();
-            const { count, error } = await supabaseClient
-                .from('messages')
-                .select('*', { count: 'exact', head: true })
-                .eq('user_id', userId)
-                .eq('direction', 'user_to_admin')
-                .gte('created_at', dayStartIso);
+            const [{ count, error }, walletRes, spinRes] = await Promise.all([
+                supabaseClient
+                    .from('messages')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('user_id', userId)
+                    .eq('direction', 'user_to_admin')
+                    .gte('created_at', dayStartIso),
+                supabaseClient
+                    .from('plato_coin_wallets')
+                    .select('balance')
+                    .eq('user_id', userId)
+                    .maybeSingle(),
+                supabaseClient
+                    .from('plato_wheel_spins')
+                    .select('prize_label, created_at')
+                    .eq('user_id', userId)
+                    .order('created_at', { ascending: false })
+                    .limit(1)
+                    .maybeSingle()
+            ]);
 
             if(error) throw error;
             let remaining = maxTickets - (count || 0);
             document.getElementById('ud-tickets').textContent = remaining < 0 ? 0 : remaining;
+
+            const coinVal = walletRes && walletRes.data && typeof walletRes.data.balance === 'number'
+                ? walletRes.data.balance.toLocaleString('fa-IR') + ' سکه'
+                : '۰ سکه';
+            document.getElementById('ud-coins').textContent = coinVal;
+
+            const prizeLabel = spinRes && spinRes.data && spinRes.data.prize_label
+                ? spinRes.data.prize_label
+                : 'هنوز نچرخانده است';
+            document.getElementById('ud-last-wheel-prize').textContent = prizeLabel;
         } catch(e) {
             document.getElementById('ud-tickets').textContent = "خطا در دریافت";
+            document.getElementById('ud-coins').textContent = "خطا در دریافت";
+            document.getElementById('ud-last-wheel-prize').textContent = "خطا در دریافت";
         }
     };
 
@@ -3751,7 +6963,11 @@
     window.toggleNewsReaction = async function(nid, emoji, btn) {
         if (!currentUserProfile) return;
         const already = btn.classList.contains('active');
+        const countEl = btn.querySelector('.reaction-count');
+        const prevCount = countEl ? (parseInt(countEl.textContent, 10) || 0) : 0;
         btn.disabled = true;
+        btn.classList.toggle('active', !already);
+        if (countEl) countEl.textContent = String(Math.max(0, already ? prevCount - 1 : prevCount + 1));
         try {
             if (already) {
                 const { error } = await supabaseClient.from('news_reactions')
@@ -3768,9 +6984,10 @@
                 }], { onConflict: 'news_id,user_id,emoji' });
                 if (error) throw error;
             }
-            await loadNewsUser(false);
         } catch (e) {
             console.error(e);
+            btn.classList.toggle('active', already);
+            if (countEl) countEl.textContent = String(prevCount);
             showCustomAlert('ثبت ری‌اکشن انجام نشد.');
         } finally {
             btn.disabled = false;
@@ -3994,18 +7211,34 @@
         }
     });
 
+    window.updateGiftCodeTypePlaceholder = function() {
+        const typeSel = document.getElementById('gift-type-select');
+        const amountInp = document.getElementById('gift-days-input');
+        if (!typeSel || !amountInp) return;
+        amountInp.placeholder = typeSel.value === 'coins' ? 'تعداد سکه هدیه' : 'تعداد روز اشتراک';
+    };
+
     window.createGiftCode = async function() {
+        const rewardType = document.getElementById('gift-type-select')?.value || 'subscription';
         const code = document.getElementById('gift-code-input').value.trim().toUpperCase();
-        const days = parseInt(document.getElementById('gift-days-input').value);
+        const amount = parseInt(document.getElementById('gift-days-input').value);
         const max = parseInt(document.getElementById('gift-uses-input').value);
-        if(!code || isNaN(days) || isNaN(max)) return showCustomAlert('اطلاعات را کامل وارد کنید'); 
+        if(!code || isNaN(amount) || amount <= 0 || isNaN(max) || max <= 0) return showCustomAlert('اطلاعات را کامل وارد کنید'); 
         
         showLoader(true); 
         try { 
-            const { error } = await supabaseClient.from('gift_codes').insert([{code: code, days: days, max_uses: max}]); 
+            const { error } = await supabaseClient.from('gift_codes').insert([{
+                code: code,
+                days: amount,
+                max_uses: max,
+                reward_type: rewardType
+            }]); 
             if(error) showCustomAlert('لطفاً مجدد تلاش کنید');
             else { 
-                showCustomAlert('کد ایجاد شد'); 
+                showCustomAlert('کد هدیه ایجاد شد'); 
+                document.getElementById('gift-code-input').value = '';
+                document.getElementById('gift-days-input').value = '';
+                document.getElementById('gift-uses-input').value = '';
                 loadAdminGifts(); 
             }
         } catch(e) { 
@@ -4021,12 +7254,14 @@
             const list = document.getElementById('gift-codes-list'); 
             list.innerHTML = '';
             if(data) { 
-                data.forEach(g => { 
+                data.forEach(g => {
+                    const isCoin = g.reward_type === 'coins';
+                    const unitLabel = isCoin ? `${Number(g.days).toLocaleString('fa-IR')} سکه` : `${g.days} روز اشتراک`;
                     list.innerHTML += `
                         <div class="req-card">
                             <div class="req-info">
                                 <div style="color:var(--accent); letter-spacing:2px;">${g.code}</div>
-                                <small>${g.days} روز - استفاده: ${g.current_uses}/${g.max_uses}</small>
+                                <small>${unitLabel} - استفاده: ${g.current_uses}/${g.max_uses}</small>
                             </div>
                             <div>
                                 <button class="btn-sm btn-reject" onclick="deleteGiftCode(${g.id})">حذف</button>
@@ -4060,14 +7295,20 @@
         if(!code) return; 
         showLoader(true);
         try {
-            const { error } = await supabaseClient.rpc('apply_gift_code', { target_code: code });
+            const { data: resData, error } = await supabaseClient.rpc('apply_gift_code', { target_code: code });
             if (error) return showCustomAlert(error.message);
 
             const { data: np } = await supabaseClient.from('users_data').select('*').eq('id', currentUserProfile.id).single();
-            currentUserProfile = np; 
+            if (np) currentUserProfile = np;
+            if (typeof window.syncPlatoWheelState === 'function') {
+                await window.syncPlatoWheelState();
+            }
             document.getElementById('giftModal').classList.remove('show'); 
             document.getElementById('user-gift-code').value = '';
-            showCustomAlert('اشتراک هدیه با موفقیت فعال شد!'); 
+            const successMsg = (resData && resData.message)
+                ? resData.message
+                : 'کد هدیه با موفقیت اعمال شد!';
+            showCustomAlert(successMsg); 
             triggerConfetti();
         } catch(e) { 
             showCustomAlert('لطفاً مجدد تلاش کنید'); 
@@ -4615,6 +7856,997 @@
     window.addEventListener('load', () => { 
         checkUserSession(); 
     });
+
+    // === UPGRADED PLATO TV & MOBILE PLAYER CONTROLLER ===
+    (() => {
+        const stage = document.getElementById("realPlayerContainer");
+        const video = document.getElementById("videoPlayer");
+        if (!stage || !video) return;
+
+        const playPauseBtn = stage.querySelector("#playPauseBtn");
+        const playIcon = stage.querySelector("#playIcon");
+        const pauseIcon = stage.querySelector("#pauseIcon");
+        const rewind10Btn = stage.querySelector("#rewind10Btn");
+        const forward10Btn = stage.querySelector("#forward10Btn");
+        const progressTrack = stage.querySelector("#progressTrack");
+        const progressBuffered = stage.querySelector("#progressBuffered");
+        const progressFill = stage.querySelector("#progressFill");
+        const progressThumb = stage.querySelector("#progressThumb");
+        const currentTimeText = stage.querySelector("#currentTimeText");
+        const durationTimeText = stage.querySelector("#durationTimeText");
+        const muteBtn = stage.querySelector("#muteBtn");
+        const volOnIcon = stage.querySelector("#volOnIcon");
+        const volMuteIcon = stage.querySelector("#volMuteIcon");
+        const speedBtn = stage.querySelector("#speedBtn");
+        const speedLabel = stage.querySelector("#speedLabel");
+        const speedMenu = stage.querySelector("#speedMenu");
+        const fullscreenBtn = stage.querySelector("#fullscreenBtn");
+        const fsIconExpand = stage.querySelector("#fsIconExpand");
+        const fsIconCompress = stage.querySelector("#fsIconCompress");
+        const pipBtn = stage.querySelector("#pipBtn");
+
+        let hideTimer = null;
+        let rafId = null;
+        let hlsInstance = null;
+        let isScrubbing = false;
+        let lastSecondDisplayed = -1;
+        let lastDurationDisplayed = -1;
+
+        const navigables = [...stage.querySelectorAll(".tv-navigable")];
+        let currentNavIndex = Math.max(0, navigables.indexOf(playPauseBtn));
+
+        function formatTime(sec) {
+            if (!Number.isFinite(sec) || sec < 0) return "00:00";
+            const total = Math.floor(sec);
+            const hrs = Math.floor(total / 3600);
+            const mins = Math.floor((total % 3600) / 60);
+            const secs = total % 60;
+            const mm = String(mins).padStart(2, "0");
+            const ss = String(secs).padStart(2, "0");
+            return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+        }
+
+        function showControls(autoHide = true) {
+            stage.classList.remove("controls-hidden");
+            clearTimeout(hideTimer);
+            if (autoHide && !video.paused && !(speedMenu && speedMenu.classList.contains("open"))) {
+                hideTimer = setTimeout(() => {
+                    stage.classList.add("controls-hidden");
+                }, 3600);
+            }
+        }
+
+        function focusNavigable(index) {
+            if (!navigables.length) return;
+            currentNavIndex = ((index % navigables.length) + navigables.length) % navigables.length;
+            navigables.forEach(el => el.classList.remove("tv-focused"));
+            const target = navigables[currentNavIndex];
+            if (target) {
+                target.classList.add("tv-focused");
+                target.focus({ preventScroll: true });
+            }
+            showControls(true);
+        }
+
+        function moveFocusDirectional(dir) {
+            showControls(true);
+            const current = navigables[currentNavIndex] || playPauseBtn;
+            if (!current) return;
+            const curRect = current.getBoundingClientRect();
+            const curCx = curRect.left + curRect.width / 2;
+            const curCy = curRect.top + curRect.height / 2;
+
+            let bestIdx = -1;
+            let bestScore = Infinity;
+
+            navigables.forEach((el, idx) => {
+                if (idx === currentNavIndex) return;
+                const r = el.getBoundingClientRect();
+                const cx = r.left + r.width / 2;
+                const cy = r.top + r.height / 2;
+                const dx = cx - curCx;
+                const dy = cy - curCy;
+
+                let valid = false;
+                if (dir === "ArrowRight" && dx > 6) valid = true;
+                if (dir === "ArrowLeft" && dx < -6) valid = true;
+                if (dir === "ArrowDown" && dy > 8) valid = true;
+                if (dir === "ArrowUp" && dy < -8) valid = true;
+                if (!valid) return;
+
+                const primary = (dir === "ArrowLeft" || dir === "ArrowRight") ? Math.abs(dx) : Math.abs(dy);
+                const secondary = (dir === "ArrowLeft" || dir === "ArrowRight") ? Math.abs(dy) : Math.abs(dx);
+                const score = primary + secondary * 2.2;
+
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestIdx = idx;
+                }
+            });
+
+            if (bestIdx !== -1) focusNavigable(bestIdx);
+            else if (dir === "ArrowRight") focusNavigable(currentNavIndex - 1);
+            else if (dir === "ArrowLeft") focusNavigable(currentNavIndex + 1);
+        }
+
+        function getValidDuration() {
+            if (Number.isFinite(video.duration) && video.duration > 0) return video.duration;
+            if (video.seekable && video.seekable.length > 0) {
+                const end = video.seekable.end(video.seekable.length - 1);
+                if (Number.isFinite(end) && end > 0) return end;
+            }
+            return 0;
+        }
+
+        function updateBufferedUI(dur) {
+            if (!progressBuffered) return;
+            if (!dur || !video.buffered || video.buffered.length === 0) {
+                progressBuffered.style.width = "0%";
+                return;
+            }
+            try {
+                const end = video.buffered.end(video.buffered.length - 1);
+                const bufPct = Math.min(Math.max((end / dur) * 100, 0), 100);
+                progressBuffered.style.width = `${bufPct}%`;
+            } catch (_) {}
+        }
+
+        function updateTimelineUI(forceText = false) {
+            const dur = getValidDuration();
+            const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+            const pct = dur > 0 ? Math.min(Math.max((cur / dur) * 100, 0), 100) : 0;
+
+            if (progressFill) progressFill.style.width = `${pct}%`;
+            if (progressThumb) progressThumb.style.left = `${pct}%`;
+            updateBufferedUI(dur);
+
+            const curSecFloor = Math.floor(cur);
+            const durSecFloor = Math.floor(dur);
+
+            if (forceText || curSecFloor !== lastSecondDisplayed) {
+                lastSecondDisplayed = curSecFloor;
+                if (currentTimeText) currentTimeText.textContent = formatTime(cur);
+                if (progressTrack) progressTrack.setAttribute("aria-valuenow", String(Math.round(pct)));
+            }
+            if (forceText || durSecFloor !== lastDurationDisplayed) {
+                lastDurationDisplayed = durSecFloor;
+                if (durationTimeText) durationTimeText.textContent = formatTime(dur);
+            }
+        }
+
+        function startProgressLoop() {
+            cancelAnimationFrame(rafId);
+            const tick = () => {
+                if (!isScrubbing) updateTimelineUI(false);
+                if (!video.paused && !video.ended) rafId = requestAnimationFrame(tick);
+            };
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function stopProgressLoop() {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+        window.__platoPlayerStopLoop = stopProgressLoop;
+
+        function seekBy(deltaSeconds) {
+            const dur = getValidDuration();
+            if (dur <= 0) return;
+            video.currentTime = Math.min(Math.max(video.currentTime + deltaSeconds, 0), dur);
+            updateTimelineUI(true);
+            showControls(true);
+        }
+
+        function togglePlay() {
+            showControls(true);
+            if (video.paused || video.ended) video.play().catch(() => {});
+            else video.pause();
+        }
+
+        function syncPlayState() {
+            const paused = video.paused;
+            if (playIcon) playIcon.style.display = paused ? "block" : "none";
+            if (pauseIcon) pauseIcon.style.display = paused ? "none" : "block";
+            if (!paused) startProgressLoop();
+            else {
+                stopProgressLoop();
+                updateTimelineUI(true);
+            }
+            showControls(!paused);
+        }
+
+        function scrubFromClientX(clientX) {
+            const dur = getValidDuration();
+            if (dur <= 0 || !progressTrack) return;
+            const rect = progressTrack.getBoundingClientRect();
+            const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
+            video.currentTime = ratio * dur;
+            updateTimelineUI(true);
+        }
+
+        function syncVolumeUI() {
+            const muted = video.muted || video.volume === 0;
+            if (volOnIcon) volOnIcon.style.display = muted ? "none" : "block";
+            if (volMuteIcon) volMuteIcon.style.display = muted ? "block" : "none";
+        }
+
+        function toggleMute() {
+            video.muted = !video.muted;
+            if (!video.muted && video.volume === 0) video.volume = 0.7;
+            syncVolumeUI();
+            showControls(true);
+        }
+
+        function toggleFullscreen() {
+            showControls(true);
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            if (!isFs) {
+                if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
+                else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+        }
+
+        function syncFullscreenIcon() {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            if (fsIconExpand) fsIconExpand.style.display = isFs ? "none" : "block";
+            if (fsIconCompress) fsIconCompress.style.display = isFs ? "block" : "none";
+        }
+
+        async function togglePiP() {
+            showControls(true);
+            try {
+                if (document.pictureInPictureElement) await document.exitPictureInPicture();
+                else if (video.requestPictureInPicture) await video.requestPictureInPicture();
+            } catch (_) {}
+        }
+
+        window.__platoAttachPlayerSource = function(url, startTimeSeconds = 0) {
+            lastSecondDisplayed = -1;
+            lastDurationDisplayed = -1;
+            if (progressFill) progressFill.style.width = "0%";
+            if (progressThumb) progressThumb.style.left = "0%";
+            if (progressBuffered) progressBuffered.style.width = "0%";
+            if (currentTimeText) currentTimeText.textContent = "00:00";
+            if (durationTimeText) durationTimeText.textContent = "00:00";
+
+            if (hlsInstance) {
+                hlsInstance.destroy();
+                hlsInstance = null;
+            }
+
+            const applyStartAndPlay = () => {
+                if (startTimeSeconds > 0 && Number.isFinite(video.duration) && video.duration > startTimeSeconds) {
+                    video.currentTime = startTimeSeconds;
+                }
+                video.play().catch(() => {});
+            };
+
+            const isHls = /\.m3u8(\?.*)?$/i.test(url);
+            if (isHls && window.Hls && Hls.isSupported()) {
+                hlsInstance = new Hls();
+                hlsInstance.loadSource(url);
+                hlsInstance.attachMedia(video);
+                hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                    updateTimelineUI(true);
+                    if (startTimeSeconds > 0) video.currentTime = startTimeSeconds;
+                    video.play().catch(() => {});
+                });
+            } else {
+                video.src = url;
+                video.load();
+                if (startTimeSeconds > 0) {
+                    const onMeta = () => {
+                        video.removeEventListener("loadedmetadata", onMeta);
+                        applyStartAndPlay();
+                    };
+                    video.addEventListener("loadedmetadata", onMeta);
+                } else {
+                    video.play().catch(() => {});
+                }
+            }
+            showControls(true);
+        };
+
+        if (playPauseBtn) playPauseBtn.addEventListener("click", (e) => { e.stopPropagation(); togglePlay(); });
+        if (rewind10Btn) rewind10Btn.addEventListener("click", (e) => { e.stopPropagation(); seekBy(-10); });
+        if (forward10Btn) forward10Btn.addEventListener("click", (e) => { e.stopPropagation(); seekBy(10); });
+        if (muteBtn) muteBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleMute(); });
+        if (fullscreenBtn) fullscreenBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleFullscreen(); });
+        if (pipBtn) pipBtn.addEventListener("click", (e) => { e.stopPropagation(); togglePiP(); });
+
+        if (speedBtn && speedMenu) {
+            speedBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                speedMenu.classList.toggle("open");
+                showControls(false);
+            });
+            speedMenu.querySelectorAll(".speed-option").forEach(opt => {
+                opt.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const rate = Number(opt.dataset.speed);
+                    video.playbackRate = rate;
+                    if (speedLabel) speedLabel.textContent = `${rate}x`;
+                    speedMenu.querySelectorAll(".speed-option").forEach(o => o.classList.remove("active"));
+                    opt.classList.add("active");
+                    speedMenu.classList.remove("open");
+                    showControls(true);
+                });
+            });
+            document.addEventListener("click", (e) => {
+                if (!speedMenu.contains(e.target) && e.target !== speedBtn) speedMenu.classList.remove("open");
+            });
+        }
+
+        if (progressTrack) {
+            progressTrack.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+                isScrubbing = true;
+                progressTrack.setPointerCapture(e.pointerId);
+                scrubFromClientX(e.clientX);
+                showControls(false);
+            });
+            progressTrack.addEventListener("pointermove", (e) => {
+                if (!isScrubbing) return;
+                scrubFromClientX(e.clientX);
+            });
+            progressTrack.addEventListener("pointerup", (e) => {
+                e.stopPropagation();
+                isScrubbing = false;
+                showControls(true);
+            });
+        }
+
+        document.addEventListener("keydown", (e) => {
+            const viewMovie = document.getElementById("view-movie");
+            if (!viewMovie || !viewMovie.classList.contains("active-view")) return;
+            const activeTag = document.activeElement ? document.activeElement.tagName : "";
+            if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
+
+            const currentEl = navigables[currentNavIndex];
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                e.preventDefault();
+                moveFocusDirectional(e.key);
+                return;
+            }
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                if (currentEl === progressTrack) {
+                    e.preventDefault();
+                    seekBy(e.key === "ArrowRight" ? 10 : -10);
+                    return;
+                }
+                e.preventDefault();
+                moveFocusDirectional(e.key);
+                return;
+            }
+            if (e.key === "Enter" || e.key === " ") {
+                if (currentEl && currentEl !== progressTrack && !currentEl.id) {
+                    e.preventDefault();
+                    currentEl.click();
+                } else if (currentEl === playPauseBtn || e.key === " ") {
+                    e.preventDefault();
+                    togglePlay();
+                }
+            }
+        });
+
+        stage.addEventListener("pointermove", () => showControls(true));
+        stage.addEventListener("pointerdown", () => {
+            if (stage.classList.contains("controls-hidden")) showControls(true);
+        });
+
+        ["loadedmetadata", "durationchange", "canplay", "seeked", "progress"].forEach(evt => {
+            video.addEventListener(evt, () => updateTimelineUI(true));
+        });
+        video.addEventListener("timeupdate", () => {
+            if (!isScrubbing) updateTimelineUI(false);
+        });
+        video.addEventListener("play", syncPlayState);
+        video.addEventListener("playing", syncPlayState);
+        video.addEventListener("pause", syncPlayState);
+        video.addEventListener("ended", syncPlayState);
+        document.addEventListener("fullscreenchange", syncFullscreenIcon);
+        document.addEventListener("webkitfullscreenchange", syncFullscreenIcon);
+
+        syncVolumeUI();
+        updateTimelineUI(true);
+    })();
+
+    // === PLATO WHEEL & COIN SHOP CONTROLLER (SERVER RPC + SAFE FALLBACK) ===
+    (() => {
+        const wheelSection = document.getElementById("view-wheel");
+        if (!wheelSection) return;
+
+        const svg = wheelSection.querySelector("#wheel");
+        const sectorsGroup = wheelSection.querySelector("#sectors");
+        const button = wheelSection.querySelector("#spinButton");
+        const buttonText = wheelSection.querySelector("#buttonText");
+        const result = wheelSection.querySelector("#result");
+        const resultBox = wheelSection.querySelector("#resultBox");
+        const balanceElement = wheelSection.querySelector("#coinBalance");
+        const topBalanceElement = wheelSection.querySelector("#topCoinBalance");
+        const topUsernameElement = wheelSection.querySelector("#topUsername");
+        const toast = wheelSection.querySelector("#toast");
+        const resultModal = document.getElementById("resultModal");
+        const modalConfetti = document.getElementById("modalConfetti");
+        const modalPrize = document.getElementById("modalPrize");
+        const modalMessage = document.getElementById("modalMessage");
+
+        function buildFireworksAnimation() {
+            if (!modalConfetti) return;
+            modalConfetti.replaceChildren();
+            const bursts = [
+                { cls: "burst-left", colors: ["#ffd86b", "#ff7eb6", "#7be8ff", "#fff0b3"] },
+                { cls: "burst-right", colors: ["#7be8ff", "#ffd86b", "#b985ff", "#fff0b3"] },
+                { cls: "burst-center", colors: ["#fff0b3", "#ff9e6d", "#6ef3c5", "#ffd86b"] }
+            ];
+            const sparkCount = 10;
+            bursts.forEach(burstInfo => {
+                const burst = document.createElement("div");
+                burst.className = `firework-burst ${burstInfo.cls}`;
+                for (let i = 0; i < sparkCount; i++) {
+                    const spark = document.createElement("span");
+                    spark.className = "firework-spark";
+                    spark.style.setProperty("--spark-angle", `${(360 / sparkCount) * i}deg`);
+                    spark.style.setProperty("--spark-color", burstInfo.colors[i % burstInfo.colors.length]);
+                    burst.appendChild(spark);
+                }
+                modalConfetti.appendChild(burst);
+            });
+        }
+        buildFireworksAnimation();
+
+        function showResultModal(prize) {
+            if (!resultModal) return;
+            const isRespin = (prize.respinCount || 0) > 0;
+            resultModal.classList.toggle("big-win", (prize.coins || 0) > 10 || isRespin);
+            if (isRespin) {
+                document.getElementById("resultModalTitle").textContent = "ایول! ۲ چرخش مجدد گرفتی";
+                modalPrize.textContent = "۲ چرخش مجدد";
+                modalMessage.textContent = "۲ شانس دوباره برات فعال شد؛ همین الان دوباره گردونه رو بچرخون!";
+            } else if ((prize.coins || 0) > 0) {
+                document.getElementById("resultModalTitle").textContent = "تبریک! برنده شدی";
+                modalPrize.textContent = `${Number(prize.coins).toLocaleString("fa-IR")} سکه`;
+                modalMessage.textContent = "سکه‌ها با موفقیت به موجودی‌ات اضافه شدند.";
+            } else {
+                document.getElementById("resultModalTitle").textContent = "این بار پوچ شد!";
+                modalPrize.textContent = "پوچ";
+                modalMessage.textContent = "متأسفانه امروز روز شانست نبود؛ ۲۴ ساعت بعد دوباره امتحان کن.";
+            }
+            resultModal.classList.add("show");
+        }
+
+        function closeResultModal() {
+            if (resultModal) resultModal.classList.remove("show");
+        }
+        const closeModalBtn = document.getElementById("closeResultModal");
+        if (closeModalBtn) closeModalBtn.addEventListener("click", closeResultModal);
+        if (resultModal) {
+            resultModal.addEventListener("click", event => { if (event.target === resultModal) closeResultModal(); });
+        }
+
+        const items = [
+            { label: "پوچ", coins: 0, probability: 27.45 },
+            { label: "۱ سکه", coins: 1, probability: 10 },
+            { label: "۵ سکه", coins: 5, probability: 15 },
+            { label: "پوچ", coins: 0, probability: 27.45 },
+            { label: "۱۰ سکه", coins: 10, probability: 8 },
+            { label: "۲ چرخش مجدد", coins: 0, respinCount: 2, probability: 10 },
+            { label: "۳۰ سکه", coins: 30, probability: 2 },
+            { label: "۳۰۰ سکه", coins: 300, probability: 0.1 }
+        ];
+
+        const colors = [
+            "#792c48", "#174f52", "#30396d", "#875125",
+            "#553578", "#176447", "#87374b", "#344b76"
+        ];
+
+        const count = 8;
+        const cx = 200;
+        const cy = 200;
+        const radius = 184;
+        const anglePerSector = 360 / count;
+        const NS = "http://www.w3.org/2000/svg";
+
+        let balance = 0;
+        let freeSpins = 0;
+        let currentRotation = 0;
+        let spinning = false;
+        let toastTimer = null;
+
+        function updateSpinButtonLabel() {
+            if (!buttonText) return;
+            if (freeSpins > 0) {
+                buttonText.textContent = `بچرخون! (${freeSpins.toLocaleString("fa-IR")} چرخش مجدد)`;
+            } else {
+                buttonText.textContent = "بچرخون!";
+            }
+        }
+
+        function updateBalanceUI() {
+            const formatted = Number(balance || 0).toLocaleString("fa-IR");
+            if (balanceElement) balanceElement.textContent = formatted;
+            if (topBalanceElement) topBalanceElement.textContent = formatted;
+            if (topUsernameElement && currentUserProfile && currentUserProfile.username) {
+                topUsernameElement.textContent = currentUserProfile.username;
+            }
+            wheelSection.querySelectorAll(".shop-item").forEach(card => {
+                const price = Number(card.dataset.price);
+                const buyButton = card.querySelector(".buy-button");
+                if (buyButton) {
+                    buyButton.disabled = balance < price;
+                    buyButton.textContent = balance < price ? "سکه کافی نیست" : "خرید";
+                }
+            });
+        }
+
+        function showToast(message) {
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+        }
+
+        function makeSVG(tag, attrs = {}) {
+            const el = document.createElementNS(NS, tag);
+            for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+            return el;
+        }
+
+        function pointAt(angle, r) {
+            const rad = angle * Math.PI / 180;
+            return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+        }
+
+        function sectorPath(start, end) {
+            const p1 = pointAt(start, radius);
+            const p2 = pointAt(end, radius);
+            return `M ${cx} ${cy} L ${p1.x} ${p1.y} A ${radius} ${radius} 0 0 1 ${p2.x} ${p2.y} Z`;
+        }
+
+        function createWheel() {
+            if (!sectorsGroup) return;
+            sectorsGroup.replaceChildren();
+            items.forEach((item, index) => {
+                const start = -112.5 + index * anglePerSector;
+                const end = start + anglePerSector;
+                const middle = (start + end) / 2;
+                const sector = makeSVG("g", { class: "wheel-sector" });
+
+                sector.appendChild(makeSVG("path", {
+                    d: sectorPath(start, end),
+                    fill: colors[index % colors.length],
+                    stroke: "#f4d994",
+                    "stroke-width": "1.8",
+                    "stroke-linejoin": "round"
+                }));
+
+                sector.appendChild(makeSVG("path", {
+                    d: sectorPath(start, end),
+                    fill: "url(#shine)",
+                    stroke: "none",
+                    "pointer-events": "none"
+                }));
+
+                const edge = pointAt(end, radius);
+                sector.appendChild(makeSVG("line", {
+                    x1: cx, y1: cy, x2: edge.x, y2: edge.y,
+                    stroke: "#ffeab0", "stroke-width": "1", opacity: ".45"
+                }));
+
+                const textPoint = pointAt(middle, 114);
+                let rotation = middle;
+                if (middle > 90 && middle < 270) rotation += 180;
+
+                const label = makeSVG("text", {
+                    x: textPoint.x,
+                    y: textPoint.y,
+                    fill: "#fff9e9",
+                    "font-size": item.label.length > 9 ? "9.5" : (item.label.length > 7 ? "10.5" : "13"),
+                    "font-family": "Vazirmatn, Tahoma, sans-serif",
+                    "font-weight": "800",
+                    "text-anchor": "middle",
+                    "dominant-baseline": "middle",
+                    transform: `rotate(${rotation} ${textPoint.x} ${textPoint.y})`,
+                    filter: "url(#textShadow)",
+                    "pointer-events": "none"
+                });
+                label.textContent = item.label;
+                sector.appendChild(label);
+
+                const dotPoint = pointAt(middle, 49);
+                sector.appendChild(makeSVG("circle", {
+                    cx: dotPoint.x, cy: dotPoint.y, r: "2.1",
+                    fill: "#ffe7a2", opacity: ".95"
+                }));
+
+                sectorsGroup.appendChild(sector);
+            });
+        }
+
+        function normalize(degrees) {
+            return ((degrees % 360) + 360) % 360;
+        }
+
+        window.syncPlatoWheelState = async function() {
+            updateBalanceUI();
+            if (!supabaseClient || !currentUserProfile) return;
+            try {
+                const { data, error } = await supabaseClient.rpc("get_plato_coin_state");
+                if (!error && data) {
+                    if (typeof data.balance === "number") balance = data.balance;
+                    if (typeof data.free_spins === "number") freeSpins = data.free_spins;
+                    updateSpinButtonLabel();
+                    updateBalanceUI();
+                }
+            } catch (_) {}
+        };
+
+        async function spin() {
+            if (spinning || !supabaseClient || !currentUserProfile) return;
+
+            spinning = true;
+            if (button) button.disabled = true;
+            if (buttonText) buttonText.textContent = "در حال چرخش...";
+            if (resultBox) resultBox.classList.remove("won");
+            if (result) result.textContent = "در حال استعلام نتیجه از سرور...";
+
+            try {
+                const { data, error } = await supabaseClient.rpc("spin_plato_wheel");
+                if (error || !data || typeof data.winning_index !== "number") {
+                    showToast(error?.message || "امکان چرخش گردونه در حال حاضر نیست.");
+                    if (result) result.textContent = error?.message || "امکان چرخش وجود ندارد.";
+                    updateSpinButtonLabel();
+                    if (button) button.disabled = false;
+                    spinning = false;
+                    return;
+                }
+
+                const winningIndex = Math.max(0, Math.min(items.length - 1, Number(data.winning_index)));
+                const serverPrize = items[winningIndex] || { label: "پوچ", coins: 0 };
+                const awardedCoins = Number(data.awarded_coins || serverPrize.coins || 0);
+                const awardedRespins = Number(data.awarded_respins || serverPrize.respinCount || 0);
+
+                if (typeof data.balance === "number") balance = data.balance;
+                if (typeof data.free_spins === "number") freeSpins = data.free_spins;
+
+                const startRotation = currentRotation;
+                const targetRotation = normalize(-winningIndex * anglePerSector);
+                const extraTurns = 6 + Math.floor(Math.random() * 3);
+                const delta = normalize(targetRotation - normalize(startRotation));
+                const finalRotation = startRotation + extraTurns * 360 + delta;
+
+                const duration = 5200;
+                const startTime = performance.now();
+
+                function animate(now) {
+                    const elapsed = Math.min((now - startTime) / duration, 1);
+                    const eased = 1 - Math.pow(1 - elapsed, 5);
+                    const angle = startRotation + (finalRotation - startRotation) * eased;
+                    if (svg) svg.style.transform = `rotate(${angle}deg)`;
+
+                    if (elapsed < 1) {
+                        requestAnimationFrame(animate);
+                        return;
+                    }
+
+                    currentRotation = normalize(finalRotation);
+                    updateBalanceUI();
+
+                    const modalPayload = {
+                        coins: awardedCoins,
+                        respinCount: awardedRespins
+                    };
+
+                    if (awardedRespins > 0) {
+                        if (result) result.textContent = `تبریک! ${awardedRespins.toLocaleString("fa-IR")} چرخش مجدد رایگان برنده شدی!`;
+                        showToast(`${awardedRespins.toLocaleString("fa-IR")} چرخش مجدد به حسابت اضافه شد.`);
+                    } else if (awardedCoins > 0) {
+                        if (result) result.textContent = `تبریک! ${awardedCoins.toLocaleString("fa-IR")} سکه برنده شدی!`;
+                        showToast(`تبریک! ${awardedCoins.toLocaleString("fa-IR")} سکه به موجودی‌ات اضافه شد.`);
+                    } else {
+                        if (result) result.textContent = data.message || "متأسفانه امروز روز شانست نبود؛ ۲۴ ساعت بعد منتظرتیم.";
+                        showToast(data.message || "متأسفانه امروز روز شانست نبود.");
+                    }
+
+                    if (resultBox) resultBox.classList.add("won");
+                    showResultModal(modalPayload);
+                    updateSpinButtonLabel();
+                    if (button) button.disabled = false;
+                    spinning = false;
+                }
+
+                requestAnimationFrame(animate);
+            } catch (e) {
+                console.error(e);
+                showToast("خطا در ارتباط با سرور.");
+                updateSpinButtonLabel();
+                if (button) button.disabled = false;
+                spinning = false;
+            }
+        }
+
+        async function buyItem(card) {
+            if (!supabaseClient || !currentUserProfile) return;
+            const name = card.dataset.name;
+            const price = Number(card.dataset.price);
+            if (!name || !Number.isFinite(price) || price < 0) return;
+
+            if (balance < price) {
+                showToast("سکه کافی برای این خرید نداری.");
+                return;
+            }
+
+            const buyBtn = card.querySelector(".buy-button");
+            if (buyBtn) buyBtn.disabled = true;
+
+            try {
+                const { data, error } = await supabaseClient.rpc("buy_plato_shop_item", { item_name: name });
+                if (error || !data || data.ok === false) {
+                    showToast(error?.message || data?.message || "خرید انجام نشد.");
+                    updateBalanceUI();
+                    return;
+                }
+                if (typeof data.balance === "number") balance = data.balance;
+                if (data.sub_end_date && currentUserProfile) {
+                    currentUserProfile.sub_end_date = data.sub_end_date;
+                }
+                updateBalanceUI();
+                showToast(data.message || `${name} با موفقیت خریداری شد.`);
+            } catch (e) {
+                console.error(e);
+                showToast("خطا در ثبت خرید.");
+                updateBalanceUI();
+            }
+        }
+
+        wheelSection.querySelectorAll(".shop-item").forEach(card => {
+            const btn = card.querySelector(".buy-button");
+            if (btn) btn.addEventListener("click", () => buyItem(card));
+        });
+
+        const resetBtn = wheelSection.querySelector("#resetDemo");
+        if (resetBtn) {
+            resetBtn.addEventListener("click", () => {
+                currentRotation = 0;
+                if (svg) svg.style.transform = "rotate(0deg)";
+                if (result) result.textContent = "منتظر شانس خودت باش...";
+                if (resultBox) resultBox.classList.remove("won");
+                closeResultModal();
+                window.syncPlatoWheelState();
+                showToast("وضعیت نمایشی گردونه بازنشانی شد.");
+            });
+        }
+
+        createWheel();
+        updateSpinButtonLabel();
+        updateBalanceUI();
+        if (button) button.addEventListener("click", spin);
+    })();
+
+
+    // === ADMIN WHEEL & SHOP CONFIG + TV LIST NAVIGATION ===
+    (() => {
+        window.__platoWheelEnabled = true;
+
+        function applyShopPricesToDOM(pricesObj) {
+            if (!pricesObj || typeof pricesObj !== 'object') return;
+            const wheelSec = document.getElementById('view-wheel');
+            if (!wheelSec) return;
+            const nameToKey = {
+                'اشتراک ۱ روزه': 'day1',
+                'اشتراک ۵ روزه': 'day5',
+                'اشتراک یک‌ماهه': 'month1',
+                'تخفیف ۳۰ درصدی': 'discount30',
+                'آواتار تاج': 'av_crown',
+                'آواتار پرچم پرشین': 'av_persian',
+                'آواتار اسپایدرمن': 'av_spidey',
+                'آواتار کاپیتان آمریکا': 'av_cap',
+                'آواتار پلاتو VIP': 'av_vip'
+            };
+            wheelSec.querySelectorAll('.shop-item').forEach(card => {
+                const key = nameToKey[card.dataset.name];
+                if (key && typeof pricesObj[key] === 'number' && pricesObj[key] >= 0) {
+                    card.dataset.price = String(pricesObj[key]);
+                    const priceSpan = card.querySelector('.shop-price span:last-child');
+                    if (priceSpan) priceSpan.textContent = Number(pricesObj[key]).toLocaleString('fa-IR');
+                }
+            });
+            if (typeof window.syncPlatoWheelState === 'function') {
+                window.syncPlatoWheelState();
+            }
+        }
+
+        window.loadAdminWheelShopConfig = async function() {
+            if (!supabaseClient) return;
+            try {
+                const { data } = await supabaseClient
+                    .from('plato_wheel_shop_config')
+                    .select('wheel_enabled, shop_prices, wheel_probabilities')
+                    .eq('id', 1)
+                    .maybeSingle();
+                if (!data) return;
+                window.__platoWheelEnabled = data.wheel_enabled !== false;
+                const enCb = document.getElementById('admin-wheel-enabled');
+                if (enCb) enCb.checked = window.__platoWheelEnabled;
+
+                if (data.shop_prices && typeof data.shop_prices === 'object') {
+                    const p = data.shop_prices;
+                    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
+                    setVal('shop-price-day1', p.day1);
+                    setVal('shop-price-day5', p.day5);
+                    setVal('shop-price-month1', p.month1);
+                    setVal('shop-price-discount30', p.discount30);
+                    setVal('shop-price-av-crown', p.av_crown);
+                    setVal('shop-price-av-persian', p.av_persian);
+                    setVal('shop-price-av-spidey', p.av_spidey);
+                    setVal('shop-price-av-cap', p.av_cap);
+                    setVal('shop-price-av-vip', p.av_vip);
+                    applyShopPricesToDOM(p);
+                }
+
+                if (Array.isArray(data.wheel_probabilities) && data.wheel_probabilities.length === 8) {
+                    data.wheel_probabilities.forEach((pr, idx) => {
+                        const el = document.getElementById('prob-' + idx);
+                        if (el) el.value = pr;
+                    });
+                }
+            } catch (_) {}
+        };
+
+        window.saveWheelShopAdminConfig = async function() {
+            if (!supabaseClient) return;
+            const enabled = Boolean(document.getElementById('admin-wheel-enabled')?.checked);
+            const getNum = (id, fallback) => {
+                const n = parseFloat(document.getElementById(id)?.value);
+                return Number.isFinite(n) && n >= 0 ? n : fallback;
+            };
+            const shopPrices = {
+                day1: Math.round(getNum('shop-price-day1', 20)),
+                day5: Math.round(getNum('shop-price-day5', 90)),
+                month1: Math.round(getNum('shop-price-month1', 600)),
+                discount30: Math.round(getNum('shop-price-discount30', 200)),
+                av_crown: Math.round(getNum('shop-price-av-crown', 100)),
+                av_persian: Math.round(getNum('shop-price-av-persian', 200)),
+                av_spidey: Math.round(getNum('shop-price-av-spidey', 300)),
+                av_cap: Math.round(getNum('shop-price-av-cap', 400)),
+                av_vip: Math.round(getNum('shop-price-av-vip', 800))
+            };
+            const probs = [0,1,2,3,4,5,6,7].map(i => getNum('prob-' + i, 0));
+            const sumProb = probs.reduce((a, b) => a + b, 0);
+            if (Math.abs(sumProb - 100) > 0.05) {
+                return showCustomAlert('مجموع درصدهای گردونه باید دقیقاً ۱۰۰ باشد (فعلی: ' + sumProb.toFixed(2) + ')');
+            }
+
+            showLoader(true);
+            try {
+                const { error } = await supabaseClient.rpc('admin_save_wheel_shop_config', {
+                    p_wheel_enabled: enabled,
+                    p_shop_prices: shopPrices,
+                    p_wheel_probabilities: probs
+                });
+                if (error) throw error;
+                window.__platoWheelEnabled = enabled;
+                applyShopPricesToDOM(shopPrices);
+                showCustomAlert('تنظیمات گردونه و فروشگاه ذخیره شد.');
+            } catch (e) {
+                console.error(e);
+                showCustomAlert('خطا در ذخیره تنظیمات گردونه و فروشگاه.');
+            } finally {
+                showLoader(false);
+            }
+        };
+
+        // Fetch wheel_enabled on load so clicking wheel shows exact message immediately
+        setTimeout(() => {
+            if (supabaseClient) {
+                supabaseClient
+                    .from('plato_wheel_shop_config')
+                    .select('wheel_enabled, shop_prices')
+                    .eq('id', 1)
+                    .maybeSingle()
+                    .then(({ data }) => {
+                        if (data) {
+                            window.__platoWheelEnabled = data.wheel_enabled !== false;
+                            if (data.shop_prices) applyShopPricesToDOM(data.shop_prices);
+                        }
+                    })
+                    .catch(() => {});
+            }
+        }, 400);
+
+        // TV remote / arrow navigation across movie cards & lists
+        document.addEventListener('keydown', (e) => {
+            const viewHome = document.getElementById('view-home');
+            if (!viewHome || !viewHome.classList.contains('active-view')) return;
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+
+            const card = document.activeElement ? document.activeElement.closest('.movie-card') : null;
+            if (!card) return;
+
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                const list = card.parentElement;
+                if (!list) return;
+                const cards = [...list.querySelectorAll('.movie-card')];
+                const idx = cards.indexOf(card);
+                const nextIdx = e.key === 'ArrowLeft' ? idx + 1 : idx - 1;
+                if (nextIdx >= 0 && nextIdx < cards.length) {
+                    e.preventDefault();
+                    cards.forEach(c => c.classList.remove('tv-focused'));
+                    cards[nextIdx].classList.add('tv-focused');
+                    cards[nextIdx].focus({ preventScroll: true });
+                    cards[nextIdx].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                }
+            } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                const sections = [...viewHome.querySelectorAll('section.section .movie-list')].filter(l => l.querySelector('.movie-card'));
+                const curList = card.parentElement;
+                const sIdx = sections.indexOf(curList);
+                const targetListIdx = e.key === 'ArrowDown' ? sIdx + 1 : sIdx - 1;
+                if (targetListIdx >= 0 && targetListIdx < sections.length) {
+                    e.preventDefault();
+                    const targetCards = [...sections[targetListIdx].querySelectorAll('.movie-card')];
+                    const nextCard = targetCards[0];
+                    if (nextCard) {
+                        viewHome.querySelectorAll('.movie-card').forEach(c => c.classList.remove('tv-focused'));
+                        nextCard.classList.add('tv-focused');
+                        nextCard.focus({ preventScroll: true });
+                        nextCard.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+                    }
+                }
+            }
+        });
+    })();
+
+
+    // === TV / KEYBOARD NAVIGATION FOR 4-COLUMN CATEGORY VIEW ALL ===
+    (() => {
+        document.addEventListener('keydown', (e) => {
+            const viewCat = document.getElementById('view-category-all');
+            if (!viewCat || !viewCat.classList.contains('active-view')) return;
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+
+            if (e.key === 'Escape' || e.key === 'Backspace') {
+                e.preventDefault();
+                window.closeCategoryViewAll();
+                return;
+            }
+
+            const grid = document.getElementById('categoryAllGrid');
+            if (!grid) return;
+            const cards = [...grid.querySelectorAll('.movie-card')];
+            if (!cards.length) return;
+
+            const currentCard = document.activeElement ? document.activeElement.closest('#categoryAllGrid .movie-card') : null;
+            let idx = currentCard ? cards.indexOf(currentCard) : -1;
+
+            let nextIdx = -1;
+            if (e.key === 'ArrowLeft') nextIdx = idx < 0 ? 0 : Math.min(cards.length - 1, idx + 1);
+            else if (e.key === 'ArrowRight') nextIdx = idx < 0 ? 0 : Math.max(0, idx - 1);
+            else if (e.key === 'ArrowDown') nextIdx = idx < 0 ? 0 : Math.min(cards.length - 1, idx + 4);
+            else if (e.key === 'ArrowUp') {
+                if (idx >= 0 && idx < 4) {
+                    const closeBtn = document.getElementById('closeCategoryAllBtn');
+                    if (closeBtn) { e.preventDefault(); closeBtn.focus(); }
+                    return;
+                }
+                nextIdx = idx < 0 ? 0 : Math.max(0, idx - 4);
+            }
+
+            if (nextIdx !== -1) {
+                e.preventDefault();
+                cards.forEach(c => c.classList.remove('tv-focused'));
+                cards[nextIdx].classList.add('tv-focused');
+                cards[nextIdx].focus({ preventScroll: true });
+                cards[nextIdx].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        });
+    })();
+
 </script>
 </body>
 </html>
