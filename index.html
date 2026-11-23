@@ -6579,30 +6579,17 @@ M 425 287 L 404 278 L 278 278 L 278 297 L 290 308 L 389 309 L 407 317 L 416 326 
         }
 
         try {
-            const { data: walletData, error: walletErr } = await supabaseClient
-                .from('plato_coin_wallets')
-                .select('balance')
-                .eq('user_id', userId)
-                .maybeSingle();
-            if (walletErr) throw walletErr;
-            const balNum = walletData && typeof walletData.balance === 'number' ? walletData.balance : 0;
+            const { data: statsData, error: statsErr } = await supabaseClient.rpc('admin_get_user_wheel_stats', {
+                target_uid: userId
+            });
+            if (statsErr) throw statsErr;
+            const balNum = (statsData && typeof statsData.balance === 'number') ? statsData.balance : 0;
             document.getElementById('ud-coins').textContent = balNum.toLocaleString('fa-IR') + ' سکه';
-        } catch (_) {
-            document.getElementById('ud-coins').textContent = '۰ سکه';
-        }
-
-        try {
-            const { data: spinData, error: spinErr } = await supabaseClient
-                .from('plato_wheel_spins')
-                .select('prize_label, created_at')
-                .eq('user_id', userId)
-                .order('id', { ascending: false })
-                .limit(1)
-                .maybeSingle();
-            if (spinErr) throw spinErr;
             document.getElementById('ud-last-wheel-prize').textContent =
-                (spinData && spinData.prize_label) ? spinData.prize_label : 'هنوز نچرخانده است';
-        } catch (_) {
+                (statsData && statsData.last_prize_label) ? statsData.last_prize_label : 'هنوز نچرخانده است';
+        } catch (err) {
+            console.error('admin_get_user_wheel_stats:', err);
+            document.getElementById('ud-coins').textContent = '۰ سکه';
             document.getElementById('ud-last-wheel-prize').textContent = 'هنوز نچرخانده است';
         }
     };
